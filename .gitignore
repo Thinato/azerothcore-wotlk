@@ -123,3 +123,12 @@ __pycache__/
 #  !modules/yourmodule
 #
 # ==================
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+
+# Beads/bd machine-local setup state (regenerable, not shared)
+.omc/

@@ -132,3 +132,4 @@ __pycache__/
 
 # Beads/bd machine-local setup state (regenerable, not shared)
 .omc/
+.omc/

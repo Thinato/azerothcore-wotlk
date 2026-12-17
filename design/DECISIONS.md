@@ -268,3 +268,6 @@ Format: **date — area — decision.** *Why:* reasoning.
 - **2026-12-17 — Slots / playtest —** New characters also receive their starting profession's tool (Mining Pick /
   Skinning Knife) on first login. *Why:* playtest found no tool vendor in starting zones, so the auto-trained
   gathering profession was unusable.
+- **2026-12-17 — Playtest feedback — grey drops stay —** Mob loot keeps its grey / vendor-trash drops; the
+  quest reward rework only removes gear from quest rewards. *Why:* owner playtest found they give a good
+  early-game money boost that pays for training and tools while quests pay crates.

@@ -13,7 +13,7 @@ Tracking lives in beads (`bd list` — epic `ac-3bf`); decisions in [DECISIONS.m
 | Profession slots (1→6 by level, starting gatherer) | `modules/mod-profession-slots` | ✅ compiles, reviewed (approved) |
 | Crafting/gathering XP, kill XP ×0.5 | `modules/mod-profession-xp` | ✅ compiles, reviewed, exploit fixed |
 | Fixed instance scaling, raid cap 5, 4h reset | `modules/mod-content-scaling` | ✅ compiles, reviewed, fixes applied |
-| Milestone gates (mechanism + gate 100/200 quests) | `modules/mod-milestone-gates` + `rev_1797531016982452401.sql` | ✅ compiles, reviewed, fixes + rebalance applied |
+| Milestone gates (mechanism + gate 100/200 quests) | `modules/mod-milestone-gates` + `rev_1797531016982452401.sql` | ✅ compiles, reviewed, fixes applied |
 | Item enhancements + first kit slice | `modules/mod-item-enhancements` | ✅ compiles, reviewed, fixes + rebalance applied |
 | Design: balance model, upgrade-kit catalog, milestone gates | `balance.md`, `features/*` | ✅ |
 

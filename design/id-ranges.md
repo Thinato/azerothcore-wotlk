@@ -79,3 +79,9 @@ Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining
 | `custom_quest_recipe_choice` | Curated quest → recipe reward choice (quest rework) |
 | `custom_quest_reward_exempt` | Manual exempt list; keeps reverted quests reverted |
 | `custom_upgrade_kit` | *(planned)* Kit item → line, tier, kind (regular/godly/mythical); read by the enhancement module |
+
+## World states (characters DB `worldstates.entry`)
+Stock rows top out at 20008; 100000+ is custom.
+| ID | Use | Owner |
+|---|---|---|
+| 100001 | Time of the last global 4h instance reset (`ContentScaling.Reset.WorldStateId`) | modules/mod-content-scaling |

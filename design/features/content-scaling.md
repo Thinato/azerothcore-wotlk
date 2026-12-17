@@ -1,7 +1,8 @@
 # Feature: Content Scaling & Endgame Mats
 
 - **Tier:** 🟡 Server (fixed retune / constant multiplier) + 🟢 Data (loot/recipes)
-- **Status:** 🧭 Planned
+- **Status:** 🟡 Difficulty, raid cap and 4h reset built in `modules/mod-content-scaling` (not yet
+  built/playtested). Loot rework (mats + tokens) still 🧭 Planned.
 - **Depends on:** enhancement + crafting systems; [mob-tiers.md](mob-tiers.md)
 
 ## Goal
@@ -47,11 +48,133 @@ Small-population PvE that is the **material pipeline for endgame gear**:
 - This *is* the instance "lockout" policy: how often you can re-run a boss for loot = every 4h, global.
 
 ## Server work 🟡
-- **Difficulty:** static creature retune **or** a constant-multiplier module. Compare autobalance vs
-  solocraft vs custom (see open questions) — but whatever we pick must be **constant, correct, no
-  dynamic popping**.
-- **Raid cap → 5.**
-- **Instance-reset scheduler** (4h cron) + **disable manual reset.**
+- **Difficulty:** ✅ custom constant-multiplier module (`mod-content-scaling`). Not autobalance or
+  solocraft: both scale per player count or level, which is the dynamic scaling we reject.
+- **Raid cap → 5:** ✅ in the module (entry refused for groups of more than 5).
+- **Instance-reset scheduler** (4h cron) + **disable manual reset:** ✅ in the module, with the decided
+  mid-run grace.
+
+## Implementation: `modules/mod-content-scaling`
+Config: `modules/mod-content-scaling/conf/mod_content_scaling.conf.dist` (every option documented).
+How it works, hook by hook: `modules/mod-content-scaling/README.md`.
+
+### Approach
+- **Health:** `OnCreatureSelectLevel` (end of `Creature::SelectLevel()`, which runs on spawn and on
+  every respawn). The module multiplies create health, the `UNIT_MOD_HEALTH` base value, max health and
+  current health. Creatures spawn at full scaled health, and evade and respawn restore the scaled
+  value. The core recomputes from the template each time, so the factor never compounds.
+  `OnCreatureAddWorld` was not used: it does not fire on respawn. `OnAllCreatureUpdate` was not used: it
+  fires every tick.
+- **Damage:** UnitScript hooks `ModifyMeleeDamage`, `ModifySpellDamageTaken` and
+  `ModifyPeriodicDamageAurasTick`. Creature spells use fixed spell base points, so scaling base weapon
+  damage at spawn would only cover melee. NPC → player side uses the melee or spell multiplier.
+  NPC → NPC (escorts, Medivh's shield, NPC heals) uses the health multiplier, so those fights keep stock
+  proportions.
+- **Category:** from `Map.dbc` (dungeon or raid, normal or heroic) plus `MapDifficulty.dbc` max players.
+  Classic 40-man and 20-man raids use difficulty 0, so the max-player count is what tells them apart from
+  10-man raids. Per-map overrides: `ContentScaling.MapOverrides = "map:diff|*:hp:melee:spell,..."`.
+  - This covers the "one factor per map" part of the recommendation below.
+  - **Per-mob-tier factors are not built yet.** They wait for the mob-tier classification in
+    [mob-tiers.md](mob-tiers.md).
+- **Excluded:** player pets, guardians, totems and minions; charmed units; player-ridden vehicles; and a
+  config list of entries.
+
+### Starting numbers and the math
+Model: a stock encounter is tuned for a total group output, counted in "DPS equivalents". A DPS counts
+1.0, a tank about 0.35 (its damage) and a healer about 0.1. Kill time is unchanged when
+`health multiplier = our output / stock output`. Our players are "strong": crafted and upgraded gear,
+about 1.25× a typical at-level dungeon DPS and about 1.1× a typical raid DPS, since stock raid tuning
+already assumes raid gear.
+
+| Content | Stock group | Stock DPS-eq | Ours | Ratio | **Health** |
+|---|---|---|---|---|---|
+| 5-man | 1T/1H/3D | 3 + 0.35 + 0.1 = 3.45 | 1 solo × 1.25 = 1.25 | 0.36 | **0.35** |
+| 10-man | 2T/2.5H/5.5D | 5.5 + 0.7 + 0.25 = 6.45 | 3×1.1 + 0.35 + 0.1 = 3.75 | 0.58 | **0.50** |
+| 20-man | 2T/5H/13D | 13 + 0.7 + 0.5 = 14.2 | 3.75 | 0.26 | **0.30** |
+| 25-man | 3T/6H/16.5D | 16.5 + 1.05 + 0.6 = 18.15 | 3.75 | 0.21 | **0.20** |
+| 40-man | 4T/8H/28D | 28 + 1.4 + 0.8 = 30.2 | 3.75 | 0.12 | **0.15** |
+
+- **Kill times match stock,** so a solo 5-man takes about as long as a stock group run. That fits the
+  ~25-minute solo dungeon assumed in [../balance.md](../balance.md).
+- **10-man is set below its ratio (0.50, not 0.58)** because mechanics built for 10 players (tank swaps,
+  split phases) still have to be handled by 5.
+- **20-man and 40-man are set slightly above their ratios.** These are classic raids with looser stock
+  tuning, and players mostly arrive over-levelled.
+
+**Damage** is set by the healing budget, and the tank is the binding constraint:
+- **5-man (0.50):** the solo player is tank and healer at once. A plate or hybrid class (warrior,
+  paladin, feral, enhancement or shadow with self-healing) self-sustains about 40–50% of a dedicated
+  healer, with armor near tank level. Spell damage is not reduced by armor, so the same 0.50 keeps cloth
+  classes even with plate against casters. Cloth classes rely on pets, kiting and crowd control. 0.50
+  is the upper starting point; lower it if cloth classes cannot survive.
+- **10-man (0.45):**
+  - Tank healing: 1 healer against about 1.5 healers on the tank in stock, so 0.67.
+  - Raid-wide damage: 5 players per healer against 4 in stock, so 0.8.
+  - The single tank cannot swap, so debuffs stack on one tank. Blended: 0.45.
+- **25-man (0.30):**
+  - Tank healing: 1 healer against about 3 tank healers in stock, so 0.33.
+  - Raid-wide damage: about 0.84 (5 against 4.2 players per healer).
+  - Tank healing is the binding constraint, so 0.30.
+  - Check: 25N bosses hit about 1.3× harder than 10N, and 0.30 × 1.3 = 0.39, close to the 10N value of
+    0.45. The two sizes stay consistent.
+- **20-man (0.40) and 40-man (0.25):** same logic. 40-man has about 8 healers in stock, 3–4 of them on
+  the main tank.
+
+**Heroic** (stock heroic has about 2× normal health and about 1.6× normal damage in 5-mans, and about
+1.3–1.4× in raids). Heroic stays a clear step above normal but remains doable with one more gear tier:
+
+| Content | Health | Damage | Effective vs scaled normal |
+|---|---|---|---|
+| 5-man heroic | 0.30 | 0.40 | health 0.30×2 = 0.60 (1.7× the normal 0.35); damage 0.40×1.6 = 0.64 (1.3× the normal 0.50) |
+| 10-man heroic | 0.45 | 0.40 | 0.9× the 10N multiplier, about 1.2–1.25× harder than scaled 10N |
+| 25-man heroic | 0.18 | 0.27 | 0.9× the 25N multiplier, about 1.2–1.25× harder than scaled 25N |
+
+All of these are **starting constants for playtest**. Change them in the conf, never in code.
+
+### Raid size cap
+- **Data was rejected.** `MapDifficulty.dbc` `maxPlayers` is client DBC: changing it needs a client patch
+  and would also change the client UI. The server cap would be the same number anyway.
+- **The module refuses entry instead.** `OnPlayerCanEnterMap` refuses raid entry when the group has more
+  than `ContentScaling.RaidSizeCap` (5) members. Only group members can be inside a group-bound instance,
+  so this caps the instance at 5.
+- **Required core setting:** `Instance.IgnoreRaid = 1`, so a normal 5-player party (not a raid group)
+  can enter raids.
+
+### Global 4-hour reset
+- **The core cannot do it with config or data alone.**
+  - `InstanceSaveMgr` rounds every reset period down to whole days, with a minimum of 1 day:
+    `period = resetTime * Rate.InstanceResetTime / DAY * DAY`.
+  - It skips maps whose `MapDifficulty.resetTime` is 0, which means all normal 5-mans.
+  - Its reset functions are private.
+  - Driving its queue through the public `ScheduleReset` would leave extra day-based events in the queue
+    after every reset. Those events would fire unscheduled resets later.
+- **The module runs its own wall-clock timer instead,** at 00/04/08/12/16/20 UTC plus an offset.
+  - **Warnings** at 15, 5 and 1 minutes, as a server message.
+  - **Empty instances reset at the tick.** The module calls the same public core functions as
+    `Player::ResetInstances`: `InstanceMap::Reset(INSTANCE_RESET_GLOBAL)`, then
+    `DeleteInstanceSavedData` and `UnbindAllFor`. The save list comes from the `instance` table.
+  - **Occupied instances reset later,** following the decided grace rule: as soon as they are empty, or
+    at tick + 60 minutes at most. Players still inside get the client's "instance will reset" warning
+    10 minutes before that deadline.
+  - **Missed resets:** the last reset time is stored in `worldstates` row 100001, so a reset that fell
+    while the server was down runs at startup.
+- **Manual reset off:** the module drops `CMSG_RESET_INSTANCES`.
+- **No fresh instances through group changes:** a normal 5-man boss kill now binds the group
+  permanently, as the core already does for heroic and raid. Otherwise a solo player could get a fresh
+  normal instance by inviting someone and leaving the group.
+
+### What remains
+- Build and playtest. Tune the multipliers per category, then add per-map overrides for outliers.
+- Per-mob-tier multipliers, once mob tiers are classified.
+- Find scripted encounters that set health themselves or need 10/25 players (tank swaps, soaks,
+  shared-health bosses). Add each to `ContentScaling.ExcludeEntries`, give it a map override, or fix it
+  with a per-encounter script.
+- Loot rework (Relic Shards / Essences + disenchant mats): data work, not started.
+- Cosmetic: the client lockout panel shows the core's reset times (3 days for normal, daily or weekly for
+  heroic and raid), not the 4-hour cycle.
+- A wipe during the grace window counts as empty: once everyone releases, the instance resets before
+  they run back. A minimum-empty delay would fix it if playtests complain.
+- Server config: add `Instance.IgnoreRaid = 1` to `design/server-config.md`.
 
 ## Data / loot 🟢
 - Rework boss loot to **mats (+ tokens)**; remove gear drops.
@@ -76,7 +199,9 @@ Small-population PvE that is the **material pipeline for endgame gear**:
 - [ ] Dungeons/raids reset on a **4h cron**; manual reset disabled.
 
 ## Open questions
-- Which difficulty approach — static retune vs constant-multiplier module? **Compare before building.**
+- ~~Which difficulty approach — static retune vs constant-multiplier module?~~ **Decided:**
+  constant-multiplier module `mod-content-scaling` (per category + per-map overrides), see
+  DECISIONS.md.
   *Recommendation:* constant-multiplier module with **one fixed HP/damage factor per map + per mob
   tier** (a small table), plus a static retune only for outlier bosses. Retuning thousands of creatures
   by hand is the bigger risk.

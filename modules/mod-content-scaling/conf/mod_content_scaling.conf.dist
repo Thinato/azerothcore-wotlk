@@ -1,0 +1,209 @@
+[worldserver]
+
+########################################
+# mod-content-scaling configuration
+########################################
+#
+# FIXED scaling only. Every multiplier below is a constant for its content type. Player count and
+# player level never change any number. Reasoning behind the defaults:
+# design/features/content-scaling.md.
+#
+#    ContentScaling.Enable
+#        Description: Apply the health / damage multipliers to creatures inside dungeons and raids.
+#                     Does not affect the raid size cap or the timed reset (they have their own
+#                     switches).
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ContentScaling.Enable = 1
+
+#
+# Multipliers per content category
+# --------------------------------
+#    ContentScaling.<Category>.Health
+#        Description: Creature max health multiplier. Applied once when the creature spawns and on
+#                     every respawn (never compounds). Must be > 0.
+#
+#    ContentScaling.<Category>.MeleeDamage
+#        Description: Multiplier for creature melee (white) damage dealt to players, their pets and
+#                     units they control. >= 0.
+#
+#    ContentScaling.<Category>.SpellDamage
+#        Description: Multiplier for creature spell damage (direct and periodic) dealt to players,
+#                     their pets and units they control. >= 0.
+#
+#    Damage between two scaled NPCs (escort events, NPC vs NPC fights) uses the Health multiplier
+#    instead, so those fights keep their stock proportions.
+#
+#    Categories (decided from Map.dbc type and MapDifficulty.dbc max players):
+#        Dungeon.Normal   5-man normal            target: 1 strong player
+#        Dungeon.Heroic   5-man heroic            target: 1 strong player, better gear
+#        Raid10.Normal    10-man raids (incl. Karazhan, Zul'Aman, 10N of WotLK raids)
+#        Raid10.Heroic    WotLK 10-man heroic
+#        Raid20           20-man raids (Zul'Gurub, Ruins of Ahn'Qiraj)
+#        Raid25.Normal    25-man raids (incl. TBC 25-man raids, 25N of WotLK raids)
+#        Raid25.Heroic    WotLK 25-man heroic
+#        Raid40           40-man raids (Molten Core, Blackwing Lair, Temple of Ahn'Qiraj)
+#    All raid categories target 5 strong players (1 tank, 1 healer, 3 DPS).
+
+ContentScaling.Dungeon.Normal.Health      = 0.35
+ContentScaling.Dungeon.Normal.MeleeDamage = 0.50
+ContentScaling.Dungeon.Normal.SpellDamage = 0.50
+
+ContentScaling.Dungeon.Heroic.Health      = 0.30
+ContentScaling.Dungeon.Heroic.MeleeDamage = 0.40
+ContentScaling.Dungeon.Heroic.SpellDamage = 0.40
+
+ContentScaling.Raid10.Normal.Health       = 0.50
+ContentScaling.Raid10.Normal.MeleeDamage  = 0.45
+ContentScaling.Raid10.Normal.SpellDamage  = 0.45
+
+ContentScaling.Raid10.Heroic.Health       = 0.45
+ContentScaling.Raid10.Heroic.MeleeDamage  = 0.40
+ContentScaling.Raid10.Heroic.SpellDamage  = 0.40
+
+ContentScaling.Raid20.Health              = 0.30
+ContentScaling.Raid20.MeleeDamage         = 0.40
+ContentScaling.Raid20.SpellDamage         = 0.40
+
+ContentScaling.Raid25.Normal.Health       = 0.20
+ContentScaling.Raid25.Normal.MeleeDamage  = 0.30
+ContentScaling.Raid25.Normal.SpellDamage  = 0.30
+
+ContentScaling.Raid25.Heroic.Health       = 0.18
+ContentScaling.Raid25.Heroic.MeleeDamage  = 0.27
+ContentScaling.Raid25.Heroic.SpellDamage  = 0.27
+
+ContentScaling.Raid40.Health              = 0.15
+ContentScaling.Raid40.MeleeDamage         = 0.25
+ContentScaling.Raid40.SpellDamage         = 0.25
+
+#
+#    ContentScaling.MapOverrides
+#        Description: Per-map constants that replace the category multipliers. Comma-separated
+#                     "mapId:difficulty:health:melee:spell" entries. difficulty is the map spawn
+#                     mode (5-man: 0 normal, 1 heroic; raid: 0 10N, 1 25N, 2 10H, 3 25H) or "*"
+#                     for every difficulty. An exact difficulty wins over "*".
+#        Example:     "249:*:0.40:0.50:0.50,533:1:0.22:0.30:0.30"
+#                     (Onyxia's Lair all sizes; Naxxramas 25N)
+#        Default:     "" - (no overrides)
+
+ContentScaling.MapOverrides = ""
+
+#
+#    ContentScaling.ExcludeEntries
+#        Description: Comma-separated creature_template entries that are never scaled (health and
+#                     damage stay stock). Use for scripted NPCs whose encounter breaks with scaled
+#                     health. Player pets, guardians, totems, charmed units and player-ridden
+#                     vehicles (spell-click vehicles) are always excluded.
+#        Default:     ""
+
+ContentScaling.ExcludeEntries = ""
+
+#
+#    ContentScaling.ScaleCreatureHealing
+#        Description: Multiply heals that a scaled NPC casts on another scaled NPC by the Health
+#                     multiplier, so NPC healers do not out-heal the smaller health pools.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled, NPC heals stay stock)
+
+ContentScaling.ScaleCreatureHealing = 1
+
+#
+#    ContentScaling.RaidSizeCap
+#        Description: Groups with more members than this cannot enter a raid instance. GMs are not
+#                     checked. Set the core option Instance.IgnoreRaid = 1 as well, so a normal
+#                     5-player party can enter raids without converting to a raid group.
+#        Default:     5
+#                     0 - (Disabled, stock 10/25/40 caps)
+
+ContentScaling.RaidSizeCap = 5
+
+#
+# Global timed instance reset
+# ---------------------------
+#    ContentScaling.Reset.Enable
+#        Description: Reset every dungeon and raid instance on a fixed wall-clock schedule.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled, stock lockouts and manual reset)
+
+ContentScaling.Reset.Enable = 1
+
+#
+#    ContentScaling.Reset.IntervalHours
+#        Description: Hours between global resets (1-168). Resets happen at multiples of this
+#                     interval counted from 00:00 UTC, plus OffsetMinutes. With 4: 00:00, 04:00,
+#                     08:00, 12:00, 16:00, 20:00 UTC.
+#        Default:     4
+
+ContentScaling.Reset.IntervalHours = 4
+
+#
+#    ContentScaling.Reset.OffsetMinutes
+#        Description: Shift of the reset grid, in minutes after 00:00 UTC (for example 60 to reset
+#                     at 01:00, 05:00, ... UTC).
+#        Default:     0
+
+ContentScaling.Reset.OffsetMinutes = 0
+
+#
+#    ContentScaling.Reset.WarningMinutes
+#        Description: Comma-separated minutes before a reset tick at which players are warned with
+#                     a server message (if Announce is on). With GraceMinutes = 0, players inside an
+#                     instance also get the client's own "instance will reset" raid warning.
+#        Default:     "15,5,1"
+
+ContentScaling.Reset.WarningMinutes = "15,5,1"
+
+#
+#    ContentScaling.Reset.Announce
+#        Description: Also send the warnings to every online player as a server message.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ContentScaling.Reset.Announce = 1
+
+#
+#    ContentScaling.Reset.GraceMinutes
+#        Description: An instance with players inside at the reset tick is not reset then. It resets
+#                     as soon as it is empty, or after this many minutes at most (players are moved
+#                     out at that point). 0 = no grace: players are moved out at the tick, like a
+#                     core global reset.
+#        Default:     60
+
+ContentScaling.Reset.GraceMinutes = 60
+
+#
+#    ContentScaling.Reset.GraceWarningMinutes
+#        Description: Minutes before the grace deadline at which players still inside get the
+#                     client's "instance will reset" warning.
+#        Default:     10
+
+ContentScaling.Reset.GraceWarningMinutes = 10
+
+#
+#    ContentScaling.Reset.DisableManualReset
+#        Description: Refuse the client's "Reset all instances" request.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ContentScaling.Reset.DisableManualReset = 1
+
+#
+#    ContentScaling.Reset.BindNormalDungeons
+#        Description: Killing a boss in a normal 5-man binds the group to that instance, as the core
+#                     already does for heroic dungeons and raids. Without it, a group can get a fresh
+#                     normal instance by changing group members, which bypasses the timed reset.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ContentScaling.Reset.BindNormalDungeons = 1
+
+#
+#    ContentScaling.Reset.WorldStateId
+#        Description: Character DB `worldstates` row that stores the time of the last global reset,
+#                     so a reset missed while the server was down runs once at startup. Registered in
+#                     design/id-ranges.md.
+#        Default:     100001
+
+ContentScaling.Reset.WorldStateId = 100001

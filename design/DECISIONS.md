@@ -136,3 +136,34 @@ Format: **date — area — decision.** *Why:* reasoning.
   character, and needs no migration. Cost: requires `EnablePlayerSettings = 1`; with it off the module
   fails closed (no profession XP, startup error). Also: Cooking/First Aid crafting XP × 0.35
   (`ProfessionXP.Secondary.Ratio`) since they cost no slot; RaF 3× on profession XP accepted.
+- **2026-12-17 — Content scaling —** Difficulty uses a custom constant-multiplier module,
+  `mod-content-scaling`, not autobalance, solocraft or a static per-creature retune. It sets fixed
+  health, melee and spell multipliers per content category (5N, 5H, 10N, 10H, 20, 25N, 25H, 40), with
+  per-map overrides in config. *Why:* autobalance and solocraft scale by player count or level (the
+  dynamic scaling we reject). A hand retune of thousands of creatures is the bigger risk. Constants in
+  one config are verifiable and tunable.
+- **2026-12-17 — Content scaling —** Starting multipliers (health / melee / spell):
+  5N 0.35/0.50/0.50, 5H 0.30/0.40/0.40, 10N 0.50/0.45/0.45, 10H 0.45/0.40/0.40, 20 0.30/0.40/0.40,
+  25N 0.20/0.30/0.30, 25H 0.18/0.27/0.27, 40 0.15/0.25/0.25. *Why:* health = our output / stock output in
+  "DPS equivalents", with 1 strong solo player = 1.25 and a 5-player raid = 3.75. Damage is limited by
+  tank healing: one healer against the stock 1.5–3 tank healers. The full math is in
+  `features/content-scaling.md`. These are playtest starting points.
+- **2026-12-17 — Content scaling —** Health is scaled in `OnCreatureSelectLevel` (spawn and every
+  respawn, recomputed from the template, so it never compounds). Damage is scaled in the UnitScript
+  melee, spell and periodic hooks. NPC → NPC damage and NPC heals use the health multiplier. *Why:*
+  creature spells have fixed base points, so only a damage hook covers melee and spells alike. Using the
+  health multiplier for NPC vs NPC keeps escort and defend events (for example Medivh) at stock
+  proportions.
+- **2026-12-17 — Raid cap —** Raids are capped at 5 by refusing raid entry when the group has more
+  than 5 members (`OnPlayerCanEnterMap`, `ContentScaling.RaidSizeCap`). The core setting
+  `Instance.IgnoreRaid = 1` lets plain parties enter. *Why:* `MapDifficulty.dbc` `maxPlayers` is client
+  data (it would need a client patch). Only group members can be in a group-bound instance, so the group
+  check caps the instance.
+- **2026-12-17 — Instance reset —** The 4h reset is a module timer, not core config. It runs on a
+  wall-clock grid (00/04/08/12/16/20 UTC) and resets with the core's own calls:
+  `InstanceMap::Reset(INSTANCE_RESET_GLOBAL)`, `DeleteInstanceSavedData` and `UnbindAllFor`.
+  `CMSG_RESET_INSTANCES` is dropped. Normal 5-man boss kills now bind permanently, as heroic and raid
+  already do. A reset missed while the server was down runs at startup (`worldstates` row 100001).
+  *Why:* `InstanceSaveMgr` rounds reset periods to whole days, skips normal 5-mans and keeps its reset
+  functions private. Without normal-mode binds, a group change would give a fresh instance and bypass
+  the timer.

@@ -24,3 +24,9 @@ The `worldserver.conf` values this server needs. Keys are from
 | Key | Value | Why |
 |---|---|---|
 | `EnablePlayerSettings` | `1` | mod-profession-xp stores per-skill high-water marks (anti unlearn/relearn XP farming) in `character_settings`. With `0` the module disables profession XP and logs an error. |
+
+## Instances (required by mod-content-scaling)
+
+| Key | Value | Why |
+|---|---|---|
+| `Instance.IgnoreRaid` | `1` | Lets a plain 5-player party enter raids (raid cap 5 is enforced by mod-content-scaling). |

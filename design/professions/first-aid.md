@@ -61,6 +61,8 @@ same tabbed AddOn as every other profession for consistency.)
   *secondary* professions cost a **primary slot**, or stay **free/secondary** as in retail?
   **Presumption: First Aid stays FREE (secondary) and does not cost a slot** — it's a universal
   survivability tool everyone should carry, not a gathering firehose. Flagged for the user to confirm.
-- Bandage heal scales with tier only, or with First Aid skill within a tier?
-- Keep the historic bandage debuff (can't bandage the recently-bandaged), or drop it for QoL?
-- Should Anti-Venom cover WotLK-era poisons/diseases, or stay poison-only?
+  *Balance recommendation:* keep free (already free in the slot module, assumed by
+  [../balance.md](../balance.md)).
+- ~~Bandage scaling?~~ **Decided:** tier only.
+- ~~Bandage debuff?~~ **Decided:** keep *Recently Bandaged* but shorten it to 30 s (solo play QoL).
+- ~~Anti-Venom scope?~~ **Decided:** poison-only, all expansions' poisons.

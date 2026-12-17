@@ -48,7 +48,7 @@ one-to-one with Skinning's leather tiers, so a skinner's output always feeds the
 | 600–700 | Heavy Knothide (TBC) | Heavy Knothide Leather | rare TBC gear |
 | 700–820 | Borean (WotLK) | Borean Leather | WotLK leveling leather/mail |
 | 820–920 | Borean + chitin (WotLK) | Borean Leather, Nerubian Chitin | leg armors, leather enhancement kits |
-| 920–1000 | Arctic Fur (WotLK) | Heavy Borean Leather, Arctic Fur | endgame gear, drums, top kits |
+| 920–1000 | Heavy Borean (WotLK) | Heavy Borean Leather (*Arctic Fur* in top items only) | endgame gear, drums, top kits |
 
 ## Signature recipes (implement first)
 | Recipe | Skill | Reagents | Output | Notes |
@@ -81,8 +81,10 @@ Enhancement Kits | Materials**. (Dozens of items per tab — exactly why the nat
 - ~~Drum use restricted to leatherworkers?~~ **Decided: yes** — self/party drums are an LW-only perk.
 - ~~Leg armors self-only or tradeable?~~ **Decided: self-only** (the LW power draw), matching BS's
   self-only smithing perks.
-- Exact specialization unlock skill (400 draft) and how the three branches divide mail vs leather output.
-- How much **Tailoring thread/cloth** each LW piece should require — keep the cross-profession tie
-  meaningful without gating leather gear behind a second gatherer.
-- Rare-mat sourcing for Godly/Mythical leather kits (Arctic Fur vs raid-only hides) — tune with the
-  enhancement ladder.
+- ~~Spec unlock and branch split?~~ **Decided:** 400 (launch value). Dragonscale = mail; Elemental =
+  agility/melee leather; Tribal = caster/healer leather + drums + armor kits.
+- ~~How much Tailoring thread/cloth?~~ **Decided:** thread stays a vendor item; Tailoring bolts appear
+  in ~25% of LW recipes, 1–2 bolts each, and never in the cheapest leveling recipe of a band.
+- ~~Godly/Mythical leather rare sourcing?~~ **Decided:** catalysts use Cured Rugged Hide / Nether
+  Dragonscales / Arctic Fur + Relic Shards / raid Essences; no raid-only hides (see
+  [upgrade-kits.md](../features/upgrade-kits.md)).

@@ -62,6 +62,8 @@ can't sort.)
   *secondary* professions cost a **primary slot** on this server, or stay **free/secondary** as in
   retail? **Presumption: Cooking stays FREE (secondary) and does not cost a slot** — it's a universal
   buff everyone should be able to bring, not a firehose. Flagged for the user to confirm.
-- Do feasts scale their buff to the *cook's* skill, or a flat tier value? (Leaning tier value.)
-- Are self-cooked specialties truly self-only, or tradeable at reduced potency?
-- Exact well-fed stat magnitudes per tier — tune after content-scaling is set.
+  *Balance recommendation:* keep free — it is already free in the slot module (category 9), and the
+  balance model in [../balance.md](../balance.md) assumes it.
+- ~~Feast scaling?~~ **Decided:** flat tier value.
+- ~~Specialties self-only?~~ **Decided:** self-only (the perk).
+- ~~Well-fed magnitudes?~~ **Decided (baseline):** retail values per tier; retune with content-scaling.

@@ -58,6 +58,7 @@ Gathering has no craft list, but the custom AddOn can surface **Smelting** recip
 - **Engineering:** bars + parts.
 
 ## Open questions
-- Does Mining stay a pure gatherer, or gain light crafting (bars/alloys) as its "craft tab"?
-  (Smelting is already a Mining ability — lean into it as the profession's crafting surface.)
-- High-skill miner passive (extra ore / rare-proc boost) — how strong, to justify the slot cost?
+- ~~Pure gatherer or light crafting?~~ **Decided:** **Smelting** is Mining's craft tab (bars/alloys,
+  grants crafting XP); no other recipes.
+- ~~High-skill miner passive strength?~~ **Decided:** +1 ore on 10% of veins from skill 500, 20% at
+  Mastery (gate 1000), and rare-proc chance ×1.25 at Mastery. Same pattern for every gatherer.

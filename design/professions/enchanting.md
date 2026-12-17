@@ -80,12 +80,11 @@ Scrolls | Disenchant / Materials**. (Per-slot enchant lists are long — the nat
 them; the custom AddOn can.)
 
 ## Open questions
-- Should **disenchant yields** be tuned up (crafting-first) so the enchant economy isn't starved, or
-  kept at retail rates and topped up another way? (No Enchanter's Crate exists — disenchant is the
-  supply.)
-- Ring enchants: self-only confirmed — should a **scroll** ever let another enchanter's ring enchant
-  transfer, or stay strictly self-cast?
-- Exact enchant power curve vs. the item-enhancement kit ladder, so the four stacking systems don't
-  overshoot the solo-heroic target (playtest).
-- Do **wands** stay an enchanter craft or move to Woodworking? (Leaning enchanter for the arcane
-  fantasy.)
+- ~~Disenchant yields?~~ **Decided:** retail DE tables, topped up another way: bosses keep the
+  **DE-equivalent mats** of the gear they used to drop, and green skill-up crafts are DE fodder. An
+  Arcanist's Crate is recommended to the crate owner (see [../balance.md](../balance.md)).
+- ~~Ring-enchant scrolls?~~ **Decided:** strictly self-cast, no scroll.
+- ~~Enchant power curve vs kit ladder?~~ **Decided:** enchants keep retail values; the enhancement
+  ladder is the knob that gets tuned for the solo-heroic target.
+- ~~Wands: Enchanting or Woodworking?~~ **Decided:** both — Enchanting keeps its magic wands,
+  Woodworking adds wooden wands; every wand takes Woodworking Joinery kits.

@@ -67,7 +67,11 @@ Gathering has no craft list, but the custom AddOn can surface the skinner's deri
 - **Tailoring:** Leatherworking also draws thread/cloth from Tailoring; Skinning supplies the leather half.
 
 ## Open questions
-- Skinner "find extra leather / rare hide" passive — how strong, to justify the slot cost?
-- Do we let skinners **skin above the vanilla level cap** for a tier, and by how much?
-- Salvage/break-down action — worth a craft tab, or leave Skinning a pure gatherer?
-- Final rare-mat split between hides and scales per band (tune with Leatherworking recipe demand).
+- ~~Skinner passive strength?~~ **Decided:** same gatherer pattern — +1 leather 10% from 500, 20% at
+  Mastery, rare chance ×1.25 at Mastery.
+- ~~Skin above the level requirement?~~ **Decided:** a skinner can skin creatures up to **one band
+  above** their current band (always orange); higher than that is refused.
+- ~~Salvage tab?~~ **Decided:** no — Skinning stays a pure gatherer; hide curing belongs to LW.
+- ~~Rare split hides vs scales?~~ **Decided:** as in the band table; hides ~5%, scales ~6–8%; Nerubian
+  Chitin 30% base yield on nerubian/insect corpses; Arctic Fur 4% on 920+ beasts (see
+  [../balance.md](../balance.md)).

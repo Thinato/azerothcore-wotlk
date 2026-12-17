@@ -27,14 +27,35 @@ Woodcutting materials in use (server-side `item_template` only, no client DBC ro
 
 100200–100399 (new non-Mining rare mats): **none allocated** — crate rares all use existing Blizzard items.
 
+Upgrade kits (features/upgrade-kits.md). Kit lines: 0 Plating (BS), 1 Honing (BS), 2 Stitching
+(Tailoring), 3 Tanning (LW), 4 Joinery (WW), 5 Tinker (Engi), 6 Setting (JC), 7 Binding (Inscription).
+| Range | Items |
+|---|---|
+| 100400–100495 | Regular kits: `100400 + line*12 + (tier-1)`, tier 1–11 (12th slot per line reserved) |
+| 100496–100499 | Reserved |
+| 100500–100547 | Catalysts: `100500 + line*6 + exp*2 + kind` (exp 0 Classic/1 TBC/2 WotLK; kind 0 Godly/1 Mythical) |
+| 100548–100599 | Reserved |
+| 100600–100605 | Boss mats: Azerothian Relic Shard, Primordial Essence, Outland Relic Shard, Fel-Touched Essence, Northrend Relic Shard, Titanic Essence |
+| 100606–100699 | Reserved (more boss mats / token catalogue) |
+
+Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining, 1 Herbalism,
+2 Skinning, 3 Woodcutting, 4 Fishing, 5 Blacksmithing, 6 Leatherworking, 7 Tailoring, 8 Woodworking,
+9 Engineering, 10 Jewelcrafting, 11 Enchanting, 12 Alchemy, 13 Inscription, 14 Cooking, 15 First Aid.
+| Range | Items |
+|---|---|
+| 100700 | Artisan's Seal (commission currency) |
+| 100701–100716 | Grandmaster's Tabard of <Profession>: `100701 + prof` |
+| 100717–100799 | Reserved |
+
 ## Spells (`spell_dbc.ID`)
 | Range | Use |
 |---|---|
 | 100000–100199 | System / perk spells (module-driven) |
 | 100200–100999 | Misc custom recipes (100200 = Craft Linen Cloth) |
-| 101000–101999 | Upgrade-kit recipes |
+| 100300–100349 | Grind-relief conversion recipes (balance.md: Cure Arctic Fur, 4→1 sap upgrades, …) |
+| 101000–101999 | Upgrade-kit recipes: kits `101000 + line*12 + (tier-1)` (to 101095); catalysts `101100 + line*6 + exp*2 + kind` (to 101147) |
 | 102000–102999 | Woodworking recipes |
-| 103000–103999 | Milestone-gate spells |
+| 103000–103999 | Milestone-gate spells: `103000 + prof*10 + g` (g 0–8 = gates 100–900, 9 = Mastery perk), to 103159 |
 
 ## Skill lines
 | ID | Skill |
@@ -45,7 +66,10 @@ Woodcutting materials in use (server-side `item_template` only, no client DBC ro
 ## Quests (`quest_template.ID`)
 | Range | Use |
 |---|---|
-| 100000–100999 | Milestone-gate quests |
+| 100000–100159 | Gate quests: `100000 + prof*10 + g` |
+| 100200–100359 | Commission quests (repeatable): `100200 + prof*10 + band` (band 0–9) |
+| 100400–100499 | Exchange quests (seals → rares, shards → essences), repeatable |
+| 100500–100999 | Reserved (milestone/economy quests) |
 
 ## Custom DB tables (world DB, prefix `custom_`)
 | Table | Use |
@@ -54,3 +78,4 @@ Woodcutting materials in use (server-side `item_template` only, no client DBC ro
 | `custom_gameobject_respawn_backup` | Original `gameobject.spawntimesecs` (guid PK) for gathering nodes, for revert; written by the node-respawn migration |
 | `custom_quest_recipe_choice` | Curated quest → recipe reward choice (quest rework) |
 | `custom_quest_reward_exempt` | Manual exempt list; keeps reverted quests reverted |
+| `custom_upgrade_kit` | *(planned)* Kit item → line, tier, kind (regular/godly/mythical); read by the enhancement module |

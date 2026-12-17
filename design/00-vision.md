@@ -55,6 +55,7 @@ A **profession-focused** WotLK server where crafting and gathering *are* the gam
 - ~~Prestige layer or raise the cap?~~ **Decided: raise the cap.** Skill max **1000**, gated by
   expansion content: **Classic → 350, TBC → 700, WotLK → 1000.** A prestige/mastery layer is a liked
   idea, deferred for later.
-- **Preventing a "one mega-crafter" economy** — direction: **milestone gates.** Advancing past skill
-  milestones (100/200/300/…) requires more than level + gold — e.g. milestone quests, rare mats, or
-  prestige tasks — so mastery is earned through varied effort, not pure grind. Details TBD.
+- ~~Preventing a "one mega-crafter" economy~~ **Decided: milestone gates.** Every 100 skill ends at a
+  gate quest (proof crafts, another profession's product, a rare, dungeon Relic Shards, commission
+  seals); the 350/700/1000 caps follow character level. See
+  [features/milestone-gates.md](features/milestone-gates.md).

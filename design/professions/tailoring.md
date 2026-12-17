@@ -50,7 +50,7 @@ bands are **contiguous** and align with the Tailor's Crate contents; caps land e
 | 225–300 | Mageweave | Mageweave Cloth / Bolt of Mageweave | rare cloth gear, larger bags |
 | 300–350 | Runecloth | Runecloth / Bolt of Runecloth | Classic endgame cloth, big bags |
 | 350–475 | Netherweave (TBC) | Netherweave Cloth / Bolt of Netherweave | TBC leveling cloth, Netherweave bags |
-| 475–600 | Netherweave (TBC) | Netherweave + Netherweb Spider Silk | TBC gear, spellthreads (early) |
+| 475–600 | Netherweave (TBC) | Netherweave (+ ≤1 Netherweb Spider Silk in ≤⅓ of recipes) | TBC gear, spellthreads (early) |
 | 600–700 | Imbued Netherweave (TBC) | Imbued Netherweave | rare TBC cloth, larger bags |
 | 700–820 | Frostweave (WotLK) | Frostweave Cloth / Bolt of Frostweave | WotLK leveling cloth, Frostweave bags |
 | 820–920 | Frostweave (WotLK) | Frostweave + special-cloth motes | WotLK gear, spellthreads, cloth enhancement kits |
@@ -82,9 +82,10 @@ Kits | Materials**. (Dozens of items per tab — exactly why the native trade-sk
 ## Open questions
 - ~~Ebonweave / Moonshroud / Spellcloth daily cooldowns?~~ **Decided: removed** — no cooldowns,
   crafting-first.
-- Exact specialization unlock skill (700 draft) and whether the three cloth branches gate only their
-  namesake cloth or also branch-specific gear — tune after testing.
-- Cloth **rare-proc** design for the Tailor's Crate (Netherweb Spider Silk / special-cloth motes are
-  drafted in [profession-crates.md](../features/profession-crates.md)) — lock the full list here.
-- Should cloth also drop off non-humanoid sources at low rates, or stay strictly humanoid? (Leaning
-  strictly humanoid to keep the fantasy clean.)
+- ~~Spec unlock skill and branch scope?~~ **Decided:** 700 (launch value); each branch gates its
+  namesake cloth **and** its branch gear set, as in retail.
+- ~~Cloth rare list?~~ **Decided:** Classic: Thick/Ironweb Spider Silk, Shadow Silk, Felcloth; TBC:
+  Netherweb Spider Silk; WotLK: Crystallized Shadow/Life/Fire (as built in the crates). Netherweb is
+  ≤ 1 per recipe and in ≤ ⅓ of 475–600 recipes (see [../balance.md](../balance.md)).
+- ~~Non-humanoid cloth?~~ **Decided:** strictly humanoid (+ Tailor's Crate); spider silks stay on
+  spiders.

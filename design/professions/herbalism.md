@@ -74,10 +74,13 @@ Gathering has no craft list, but the custom AddOn can surface the herbalist's ow
 Milling lives under Inscription's tabs, not here.
 
 ## Open questions
-- Lifeblood tuning — heal amount, haste %, and cooldown at each skill band (how strong before it steps
-  on healer/consumable design?).
-- High-skill "find extra herb" passive — proc rate and whether it also boosts the rare-herb (Lotus)
-  chance, to justify the primary-slot cost.
-- Should Black Lotus / Frost Lotus be node-rare *procs* only, or also occasional dedicated spawn nodes
-  (like Classic's fixed Black Lotus spawns)? Leaning proc-only for respawn simplicity.
-- Do Talandra's Rose / Goldclover split into separate zone nodes, or share the 700–820 band as drafted?
+- ~~Lifeblood tuning?~~ **Decided (launch values):** HoT of 5% max HP over 5 s at skill 1, scaling to
+  15% at 1000, plus 3% haste for 10 s; 2-min cooldown. Below a healing potion, so it never replaces
+  healers or Alchemy.
+- ~~"Find extra herb" passive?~~ **Decided:** same as Mining — +1 herb 10% from 500, 20% at Mastery,
+  Lotus chance ×1.25 at Mastery.
+- ~~Lotus procs only or dedicated nodes?~~ **Decided:** procs only — Black Lotus 2% on every 290–350
+  herb node, Frost Lotus 3% on every 820–1000 herb node — with the Artisan's Seal exchange as the
+  floor (see [../balance.md](../balance.md)).
+- ~~Talandra's Rose / Goldclover split?~~ **Decided:** separate zone nodes (as in retail), both inside
+  the 700–820 band.

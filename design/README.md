@@ -12,7 +12,13 @@ feature *before* implementation. Keep them in sync as decisions change.
 | [00-vision.md](00-vision.md) | The pillars — what this server is and why |
 | [01-feasibility.md](01-feasibility.md) | Every feature classified by technical tier (data / server C++ / client) |
 | [02-progression-and-slots.md](02-progression-and-slots.md) | Backbone systems: profession-slot unlocks + crafting XP |
-| `features/*.md` | One spec per cross-cutting feature (quest rework, enhancements, crates, …) |
+| [server-config.md](server-config.md) | `worldserver.conf` overrides this server needs, with reasons |
+| [balance.md](balance.md) | Economy & progression model: time-to-cap, source rates, sinks, per-material grind audit |
+| [DECISIONS.md](DECISIONS.md) | Running log of design/balance decisions |
+| [id-ranges.md](id-ranges.md) | Custom ID registry — claim ranges here first |
+| `features/*.md` | One spec per cross-cutting feature (quest rework, enhancements, crates, upgrade kits, milestone gates, …) |
+| ↳ [features/upgrade-kits.md](features/upgrade-kits.md) | Kit catalog: 8 kit lines × 11 tiers, targeting rules, Godly/Mythical catalysts, boss mats |
+| ↳ [features/milestone-gates.md](features/milestone-gates.md) | Skill gates every 100 points, expansion caps, commissions + Artisan's Seals |
 | `professions/*.md` | One spec per profession (recipes, tiers, branching, gathering loop) |
 | `templates/` | Copy these when starting a new feature or profession doc |
 

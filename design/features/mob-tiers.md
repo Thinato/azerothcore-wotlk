@@ -49,7 +49,10 @@ The tier *system* works with data today; the *pretty custom borders* (true bronz
 become a later 🔴 client push once the rest of the server is proven.
 
 ## Open questions
-- Reuse existing borders short-term, or invest in custom client border art up front?
-- Final tier count and names (Bronze/Silver/Elite + future tiers?).
-- Do tiers carry **mechanical** meaning (fixed stat multipliers, extra mechanics) or only visual +
-  placement? (Ties into content-scaling's constant-multiplier rule.)
+- ~~Reuse existing borders short-term, or custom art up front?~~ **Decided:** reuse the 3 existing
+  borders (interim path); custom art is a later client push.
+- ~~Final tier count and names?~~ **Decided:** 3 tiers (Bronze / Silver / Elite) for launch; add more
+  only with the custom-border client work.
+- ~~Do tiers carry mechanical meaning?~~ **Decided:** yes — each tier is a **fixed** stat multiplier
+  (content-scaling's constant-multiplier rule) and a loot band: Bronze world elites 2% Relic Shard,
+  Silver = dungeon bosses (shards) and rare-elites (25% shard), Elite = raid bosses (Essences).

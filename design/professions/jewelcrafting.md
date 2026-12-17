@@ -71,9 +71,10 @@ trade-skill window fails and the custom AddOn is required.)
 ## Open questions
 - ~~Dragon's Eye / prismatic gem daily cooldown?~~ **Decided: removed** — gated by skill + rare mats,
   crafting-first (no daily cooldowns).
-- Prospecting yield curve: raw gems per ore stack, and rare-gem rates vs Mining world-node rarity —
-  tune so prospecting supplements, not floods, the gem market.
-- Do JC-only prismatic gems sit in a **meta/prismatic socket** class of their own, or just out-stat
-  tradable cuts in normal sockets? (Interacts with the socket/gem-color model.)
-- JC jewelry (rings/necklaces/trinkets) enhancement kits — TBD (item-enhancements.md lists JC as "TBD").
-- Exact skill thresholds for the Dragon's Eye line (900 / 950 draft) — tune after testing.
+- ~~Prospecting yield curve?~~ **Decided:** retail prospecting tables, plus Dragon's Eye at 2% per
+  Saronite and Titanium prospect.
+- ~~Prismatic socket class?~~ **Decided:** no new socket class (client work); JC-only gems are
+  prismatic cuts for normal sockets, Unique-Equipped (max 3), as in retail.
+- ~~JC jewelry kits?~~ **Decided:** yes — Setting kits for necks, rings, trinkets
+  ([upgrade-kits.md](../features/upgrade-kits.md)).
+- ~~Dragon's Eye thresholds?~~ **Decided (launch values):** 900 / 950.

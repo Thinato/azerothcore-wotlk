@@ -73,6 +73,11 @@ no such surface.)
   **Recommendation: reclassify Fishing as primary gathering (costs a slot)** to keep parity with
   Mining/Herbalism/Skinning; Cooking and First Aid stay free. **Flagged for the user to decide** — if
   Fishing stays free, a free profession out-produces the slotted gatherers, which unbalances the loop.
-- Rare-catch reward payload — vanity only, or mounts/titles/trophies?
-- Do lures/poles come from Fishing itself, Engineering, or vendors?
-- Water-walking perk form — passive at high skill, or a crafted trinket?
+  **Interim (see [DECISIONS.md](../DECISIONS.md)):** stays secondary for now. *Balance view:* keep it
+  free — fish feed Cooking (itself free) rather than gear, so a slot cost would make Fishing a dead
+  pick; its mote/crystallized-water output is small. Owner decides.
+- ~~Rare-catch payload?~~ **Decided:** vanity trophies + retail rare catches (e.g. Sea Turtle mount)
+  at retail rates; pools also roll Mote of Water / Crystallized Water.
+- ~~Lures/poles source?~~ **Decided:** basic lures from vendors, advanced lures and poles from
+  Engineering (cross-profession tie).
+- ~~Water-walking form?~~ **Decided:** out-of-combat passive granted by the Fishing Mastery perk.

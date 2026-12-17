@@ -50,7 +50,7 @@ caps land on 350 / 700 / 1000.
 | 600–700 | Khorium (TBC) | Khorium Bars, rare parts | rare TBC guns, mounts |
 | 700–820 | Cobalt (WotLK) | Cobalt Bars, WotLK parts | WotLK leveling guns/goggles |
 | 820–920 | Saronite (WotLK) | Saronite Bars, devices | strong gadgets, self-only tinkers |
-| 920–1000 | Titanium (WotLK) | Titanium Bars, endgame devices | endgame guns/goggles, mounts, teleports |
+| 920–1000 | Titanium (WotLK) | Saronite Bars + parts (Titanium in top items only) | endgame guns/goggles, mounts, teleports |
 
 ## Signature recipes (implement first)
 | Recipe | Skill | Reagents | Output | Notes |
@@ -82,8 +82,11 @@ case for the tabbed AddOn — the native window can't categorize this many one-o
 ## Open questions
 - ~~Gadget/device daily cooldowns (e.g. saltpeter/Titansteel-style)?~~ **Decided: removed** — no daily
   cooldowns, crafting-first; gate high-tier devices on skill + rare mats instead.
-- Gnomish vs Goblin exact unlock skill (600 draft) and **paid respec** cost — tune after testing.
-- Which mounts/pets/teleports are **strictly engineer-only** vs BoE tradable — draw the exclusivity line.
-- Do **tinkers** (cloak/glove/boot) coexist with enchants/enhancements on those slots, or occupy the
-  enchant slot? (Interacts with the four-coexisting-systems model in item-enhancements.md.)
-- Target Dummy + grenade enhancement-kit stat effects — how "gear-like" should consumables be? (playtest)
+- ~~Unlock skill and respec cost?~~ **Decided:** 600 (launch value). Branch respec (all professions):
+  25g below 350, 150g at 350–699, 500g at 700+; known branch recipes stay known but locked.
+- ~~Engineer-only vs BoE?~~ **Decided:** mounts, teleports and tinkers are engineer-only (BoP);
+  pets and toys are BoE market goods.
+- ~~Tinkers vs enchants?~~ **Decided:** tinkers occupy the **permanent enchant slot** (retail
+  behaviour, no new slot) — a real choice against an enchant; they still stack with kit enhancements.
+- ~~Consumable kit effects?~~ **Decided:** same % ladder on damage/health, capped at Masterful+;
+  stack rule in [upgrade-kits.md](../features/upgrade-kits.md).

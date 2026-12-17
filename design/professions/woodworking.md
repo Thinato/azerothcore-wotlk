@@ -50,7 +50,7 @@ tiers locked in [woodcutting.md](woodcutting.md). Each band's refined wood is mi
 | 600–700 | Netherwood (TBC) | Netherwood → Refined Netherwood | rare TBC ranged weapons, charged wands |
 | 700–820 | Northern Pine (WotLK) | Northern Pine → Refined Pine | WotLK leveling bows/staves |
 | 820–920 | Crystalsong Wood (WotLK) | Crystalsong Wood → Refined Crystalsong | WotLK gear, enhancement kits |
-| 920–1000 | Frostwood (WotLK) | Frostwood → Refined Frostwood, Frozen Sap | endgame bows/staves/wands, top kits |
+| 920–1000 | Frostwood (WotLK) | Frostwood → Refined Frostwood (*Frozen Sap* in top items only) | endgame bows/staves/wands, top kits |
 
 ## Signature recipes (implement first)
 | Recipe | Skill | Reagents | Output | Notes |
@@ -59,7 +59,7 @@ tiers locked in [woodcutting.md](woodcutting.md). Each band's refined wood is mi
 | Coarse Arrows | 1 | Refined Soft Wood | stack of ammo | fletcher tutorial recipe |
 | Hardwood Shield Backing | 160 | Refined Hard Wood | **shield backing → Blacksmithing** | cross-profession hook |
 | Seasoned Weapon Haft | 230 | Refined Seasoned Wood | **haft → Blacksmithing** (axe/mace) | cross-profession hook |
-| Refined Frostwood | 940 | Frostwood + Frozen Sap | intermediate mat | **no cooldown**; endgame input |
+| Refined Frostwood | 940 | 2 Frostwood | intermediate mat | **no cooldown**; endgame input (no sap — see balance.md) |
 
 ## Cross-profession: metal & engineering
 - **Weapon handles/hafts** for BS axes/maces/polearms and **shield backing** for BS shields are crafted
@@ -91,11 +91,12 @@ fails — dozens of items per tab.)
 
 ## Open questions
 - **Specialization**: adopt Bowyer vs Staffcrafter (400 draft, exclusive) or ship flat? Decide during
-  the branching spike — leaning flat if "one branch only" enforcement is costly.
-- Enhancement-kit scope confirmed as staves/shields/bucklers/wooden weapons (not ammo) — but do **wands**
-  count as "wooden weapons" for kits? Tentatively yes; confirm with item-enhancements tuning.
-- Ammo economy: do arrows/bullets-stock craft in large stacks (WotLK-style unlimited quivers) or as
-  consumable stacks? Affects how much refined wood the ammo tab drains.
-- Exact refined-wood ratios (logs → refined wood) and haft/backing counts per BS/Engineering recipe —
-  tune so Woodcutting supply matches combined Woodworking + BS + Engineering demand.
-- Confirm the shared skill-line/ID reservations with Woodcutting so the paired skills don't collide.
+  the branching spike. *Recommendation:* **ship flat**; Woodworking's identity is the refined-wood
+  supply line, and a flat profession is less work for the newest skill line.
+- ~~Do wands take Woodworking kits?~~ **Decided:** yes (all wands); thrown too; ammo and any stackable
+  item never ([upgrade-kits.md](../features/upgrade-kits.md)).
+- ~~Ammo economy?~~ **Decided:** consumable stacks as in 3.3.5, cheap (1 refined wood → 200 arrows).
+- ~~Refined-wood ratios?~~ **Decided (launch values):** 2 logs → 1 refined wood; haft = 2 refined,
+  shield backing = 3, gun stock = 2.
+- ~~Skill-line/ID reservations?~~ **Decided:** skill lines 900 (Woodcutting) / 901 (Woodworking) in
+  [id-ranges.md](../id-ranges.md).

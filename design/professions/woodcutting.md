@@ -91,12 +91,15 @@ Gathering has no craft list, but the custom AddOn can surface the woodcutter's o
 logs into refined wood lives under Woodworking's tabs, not here.
 
 ## Open questions
-- Campfire tuning — rest-buff strength, duration, cooldown (how strong before it steps on Cooking-fire
-  placement or hearth/rest design?).
-- High-skill "extra log" passive — proc rate and whether it also boosts the rare sap/resin chance, to
-  justify the primary-slot cost.
-- Do the intermediate TBC/WotLK woods (Terokkar/Netherwood, Northern Pine/Crystalsong) each get their
-  own zone stands, or share bands as drafted? And should the Woodcutter's Crate T6/T7 list all three
-  expansion woods (like the Miner's Crate spreads its TBC ores) rather than only Fel Wood/Frostwood?
-- Are saps/resins **procs only**, or do some (Heartwood/Frozen) also warrant rare dedicated stands?
+- ~~Campfire tuning?~~ **Decided (launch values):** lasts 2 min, 5-min cooldown, counts as a cooking
+  fire, +10% out-of-combat regen while near it.
+- ~~"Extra log" passive?~~ **Decided:** same gatherer pattern (+1 log 10% from 500, 20% at Mastery,
+  sap chance ×1.25 at Mastery). Trees also proc motes/crystallized elements (see
+  [../balance.md](../balance.md)).
+- ~~Intermediate woods: own stands? Crate T6/T7 list all woods?~~ **Decided:** each wood gets its own
+  zone stands (Terokkar Forest; Netherstorm/Blade's Edge; Borean/Howling Fjord/Grizzly Hills;
+  Crystalsong; Storm Peaks/Icecrown). The crate side was settled in [DECISIONS.md](../DECISIONS.md)
+  (two base woods + the top wood as a 10% bonus).
+- ~~Saps procs only?~~ **Decided:** procs only (5% Classic, 4% TBC/WotLK) + 4→1 upward conversion
+  inside an expansion + the Artisan's Seal floor. Refined Frostwood needs no sap.
 - Confirm the core/module path for a new gathering skill during the feasibility spike (🟡🔴).

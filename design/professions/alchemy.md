@@ -53,7 +53,7 @@ Mining mats on transmutes).
 | 600–700 | Terocone · *Nightmare Vine* | **TBC flasks**, Alchemist's Stone line, primal transmutes |
 | 700–820 | Goldclover / Talandra's Rose | WotLK potions, Northrend elixirs |
 | 820–920 | Lichbloom / Icethorn | **WotLK flasks**, Titansteel transmute (Mining mats) |
-| 920–1000 | *Frost Lotus* | Endgame flasks, **cauldrons**, Mighty/epic-gem transmutes |
+| 920–1000 | Icethorn / Lichbloom (*Frost Lotus* in flasks/cauldrons only) | Endgame flasks, **cauldrons**, Mighty/epic-gem transmutes |
 
 ## Signature recipes (implement first)
 | Recipe | Skill | Reagents | Output | Notes |
@@ -85,8 +85,9 @@ Proposed tabs in the custom UI: **Potions | Elixirs | Flasks | Cauldrons | Trans
 
 ## Open questions
 - ~~Daily transmute cooldowns?~~ **Decided: removed** — crafting-first, gated by mats/skill/proc.
-- Specialization unlock skill (400 draft) and **proc rates** per branch — how strong before extra-output
-  transmutes flood the economy? Tune after testing.
-- Mixology magnitude — how much bonus effect/duration on self-flasks before it distorts raid balance?
-- Cauldrons: single-use raid-wide, or a placed object with charges? Leaning charges (bigger mat sink).
-- Do Alchemist's Stones sit on the normal trinket slot (competing with drops), or a dedicated slot?
+- ~~Spec unlock and proc rates?~~ **Decided (launch values):** 400; 15% chance to make +1 extra (rarely
+  up to +4), the retail master rate.
+- ~~Mixology magnitude?~~ **Decided:** retail values (about +30% effect, double duration) on self-used
+  flasks/elixirs.
+- ~~Cauldrons?~~ **Decided:** placed object with charges (bigger mat sink).
+- ~~Alchemist's Stone slot?~~ **Decided:** normal trinket slot (a new slot would be client work).

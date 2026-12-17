@@ -15,7 +15,8 @@ under the item name**. Target power fantasy: strong enough to **solo heroic dung
   text under heroic gear — e.g. a **"Masterful"** tag in its tier color.
 - The tag **encodes how many enhancements are applied** via a base/`+` pattern (see ladder), so players
   read their progress at a glance.
-- Per-tier tag colors TBD (e.g. Superior green → Masterful blue → Godly purple → Mythical orange).
+- Per-tier tag colors — **decided:** Superior green → Masterful blue → Godly purple → Mythical orange
+  (the `+` variants use the same color).
 - **Technical:** the native "Heroic" tag is a hardcoded client flag; a custom "Masterful" colored line
   is **client work** — rendered from the item's enhancement data via the client patch / custom-AddOn
   tooltip hook. 🔴
@@ -30,14 +31,17 @@ Regular kits carry gear through the base tiers; the `+` suffix exposes the exact
 | Enhancements | Label | Source | Stat effect (draft) |
 |---|---|---|---|
 | 0 | (base) | — | none |
-| 1 | Superior | regular kit | +small |
-| 2 | Superior+ | regular kit | +small+ |
-| 3 | Masterful | regular kit | +moderate |
-| 4 | Masterful+ | regular kit | +moderate+ |
-| 5 | Godly | **rare materials** | +large |
-| 6 | Godly+ | **rare materials** | +large+ |
-| 7 | Mythical | **rare materials** | +huge |
-| 8 | Mythical+ | **rare materials** | +huge+ |
+| 1 | Superior | regular kit | +5% |
+| 2 | Superior+ | regular kit | +10% |
+| 3 | Masterful | regular kit | +16% |
+| 4 | Masterful+ | regular kit | +22% |
+| 5 | Godly | **rare materials** | +30% |
+| 6 | Godly+ | **rare materials** | +38% |
+| 7 | Mythical | **rare materials** | +48% |
+| 8 | Mythical+ | **rare materials** | +60% |
+
+Stat effect = **cumulative** bonus to the item's own stats (primary/secondary stats and armor; weapons
+also get the same % on weapon damage). Launch values, tune in playtest.
 
 - **Superior / Masterful (+)** are reachable with regular profession upgrade kits.
 - **Godly / Mythical (+)** are a separate, harder track requiring **rare materials** (raid/dungeon mats,
@@ -71,16 +75,20 @@ Each profession's kit enhances the gear that profession **crafts**:
 
 | Profession | Enhances |
 |---|---|
-| Blacksmithing | Mail + Plate armor |
-| Tailoring | Cloth armor |
-| Leatherworking | Leather armor |
-| Woodworking | Staves, Shields, Bucklers, wooden weapons — **not ammo/arrows** |
+| Blacksmithing | Mail + Plate armor (Plating kits); metal melee weapons (Honing kits) |
+| Tailoring | Cloth armor, incl. all cloaks |
+| Leatherworking | Leather + Mail armor (mail takes BS **or** LW kits) |
+| Woodworking | Staves, Shields, Bucklers, bows, crossbows, wands, thrown — **not ammo/arrows** |
 | Engineering | Guns, Engineering Goggles, Grenades/Bombs, Target Dummies |
+| Jewelcrafting | Necks, rings, trinkets |
+| Inscription | Held-in-off-hand items (tomes), relics |
 
-- Other professions (e.g. Jewelcrafting rings/trinkets) — TBD.
+- ~~Other professions (e.g. Jewelcrafting rings/trinkets) — TBD.~~ **Decided:** JC and Inscription get
+  kit lines, BS gets a weapon line, mail is shared by BS and LW, so every gear slot except shirt/tabard
+  has a kit. Exact subclass rules in [upgrade-kits.md](upgrade-kits.md).
 - **Full kit catalog + costs live in [upgrade-kits.md](upgrade-kits.md).** Illustrative low-tier costs:
-  BS *Copper Upgrade Kit* = 12 Copper Bars · LW *Light Upgrade Kit* = 12 Light Leather ·
-  Tailoring *Linen Upgrade Kit* = 12 Bolt of Linen Cloth.
+  BS *Copper Plating Kit* = 12 Copper Bars · LW *Light Tanning Kit* = 12 Light Leather ·
+  Tailoring *Linen Stitching Kit* = 12 Bolt of Linen Cloth (renamed from "… Upgrade Kit").
 
 ## Binding
 Enhancing (like enchanting/gemming) does **not** change bind state — BoE stays BoE, BoP stays BoP.
@@ -98,6 +106,9 @@ Enhancing (like enchanting/gemming) does **not** change bind state — BoE stays
 - [ ] Bind state is **unchanged** by enhancing.
 
 ## Open questions
-- Exact stat magnitude curve per tier (playtest).
-- Client tag rendering: custom-AddOn tooltip hook vs client-patch tooltip line — decide during the UI spike.
+- ~~Exact stat magnitude curve per tier~~ **Decided (launch values):** +5/10/16/22/30/38/48/60%
+  cumulative (ladder table); tune in playtest against the solo-heroic target.
+- ~~Client tag rendering: AddOn tooltip hook vs client-patch tooltip line?~~ **Decided:** custom-AddOn
+  tooltip hook (the AddOn ships anyway; the module sends the step count via addon message). Client
+  patch only if the hook can't place the line under the name.
 - Enchantment-enhancement sub-system design (deferred, low priority).

@@ -32,7 +32,7 @@ Most features are a *mix* — the table splits each into its parts.
 | Timed instance reset (global 4h cron) | 🟡 | Scheduled reset for all instances + disable manual reset. |
 | Endgame gear crafted from raid/dungeon mats | 🟢 | Boss loot tables drop **mats**, not finished gear; recipes consume them. Pure data. |
 | Reduced mob XP / craft-first leveling | 🟢🟡 | Mob XP = config (`Rate.XP.Kill`); gathering/crafting XP = the XP module. |
-| Milestone gates (skill 100/200/300/…) | 🟡 | Gate skill advancement on more than level+gold (quests, rare mats, prestige tasks) — custom **module** checks. |
+| Milestone gates (skill 100/200/300/…) | 🟢🟡 | Gate quests/commissions are data; skill-max steps of 100 + the level-based expansion clamp are a **module**. See `milestone-gates.md`. |
 
 ## The three hard rocks (call them out early)
 
@@ -57,7 +57,7 @@ Most features are a *mix* — the table splits each into its parts.
 
 ## Cross-cutting tech notes
 
-- Custom content IDs: spells/skill-abilities in **100000+**, items in a reserved custom range (TBD),
+- Custom content IDs: spells/skill-abilities and items in **100000+** (registry: [id-ranges.md](id-ranges.md)),
   to avoid upstream collisions and keep rebases clean.
 - Anything the **player sees** (names, icons, tooltips, new professions, new recipes) needs the
   **client patch**; anything about **behavior** is server/DB. (See project memory on spell data split.)

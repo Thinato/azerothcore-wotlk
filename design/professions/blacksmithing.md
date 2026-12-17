@@ -48,7 +48,7 @@ four themes keep the original ratio; TBC/WotLK are split into bar sub-tiers to f
 | 600–700 | Khorium (TBC) | Khorium Bars | rare TBC weapons |
 | 700–820 | Cobalt (WotLK) | Cobalt Bars | WotLK leveling plate |
 | 820–920 | Saronite (WotLK) | Saronite Bars | WotLK gear, metal enhancement kits |
-| 920–1000 | Titansteel (WotLK) | Titansteel Bars, flux | endgame plate/weapons, top enhancement kits |
+| 920–1000 | Titansteel (WotLK) | Saronite Bars (Titansteel in top items only) | endgame plate/weapons, top enhancement kits |
 
 ## Signature recipes (implement first)
 | Recipe | Skill | Reagents | Output | Notes |
@@ -73,4 +73,5 @@ Stones & Kits | Materials**. (This is exactly why the native list UI fails — d
 - ~~Armorsmith extra-sockets stack with BS glove/bracer sockets?~~ **Decided: yes, they stack.**
 - ~~Handles from Woodcutting required or optional?~~ **Decided: required** — via Woodworking refined
   wood; shields also use refined wood; Woodworking owns staves/bows/arrows.
-- Exact specialization unlock skills (400 / 550 draft) — tune after testing.
+- ~~Exact specialization unlock skills?~~ **Decided (launch values):** 400 / 550, right after the
+  300 and 500 gates; retune after playtest.

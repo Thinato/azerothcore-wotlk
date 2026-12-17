@@ -77,5 +77,15 @@ Small-population PvE that is the **material pipeline for endgame gear**:
 
 ## Open questions
 - Which difficulty approach — static retune vs constant-multiplier module? **Compare before building.**
-- Token exchange design (which mats? recipes? both? cost curve?).
-- 4h global reset vs players mid-run — grace handling so a reset doesn't boot an active group.
+  *Recommendation:* constant-multiplier module with **one fixed HP/damage factor per map + per mob
+  tier** (a small table), plus a static retune only for outlier bosses. Retuning thousands of creatures
+  by hand is the bigger risk.
+- ~~Token exchange design?~~ **Decided:** the token *is* the boss mat. Dungeon bosses drop **Relic
+  Shards** (1 per boss, 2 on the final boss, +1 heroic), raid bosses drop **Essences** (2 per boss, 4 on
+  final bosses, split by the group) — IDs 100600–100605 in [upgrade-kits.md](upgrade-kits.md).
+  Exchange quests: **6 shards → 1 Essence**, shards also buy boss-themed recipes. Bosses also keep the
+  **disenchant-equivalent mats** of the gear they used to drop (Enchanting supply). Rates in
+  [../balance.md](../balance.md).
+- ~~4h global reset vs players mid-run?~~ **Decided:** an instance with players inside is not reset at
+  the cron tick; it is flagged and resets once empty, with a hard cap of +60 min (10-min warning).
+  Empty instances reset on the tick.

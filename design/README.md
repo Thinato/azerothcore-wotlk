@@ -9,6 +9,7 @@ feature *before* implementation. Keep them in sync as decisions change.
 
 | Doc | Purpose |
 |---|---|
+| [STATUS.md](STATUS.md) | What is built vs pending — start here |
 | [00-vision.md](00-vision.md) | The pillars — what this server is and why |
 | [01-feasibility.md](01-feasibility.md) | Every feature classified by technical tier (data / server C++ / client) |
 | [02-progression-and-slots.md](02-progression-and-slots.md) | Backbone systems: profession-slot unlocks + crafting XP |

@@ -12,9 +12,9 @@ Tracking lives in beads (`bd list` — epic `ac-3bf`); decisions in [DECISIONS.m
 | Faster gathering-node respawn (½, floor 60s) | `pending_db_world/rev_1786467768969355001.sql` | ✅ applied, backup verified |
 | Profession slots (1→6 by level, starting gatherer) | `modules/mod-profession-slots` | ✅ compiles, reviewed (approved) |
 | Crafting/gathering XP, kill XP ×0.5 | `modules/mod-profession-xp` | ✅ compiles, reviewed, exploit fixed |
-| Fixed instance scaling, raid cap 5, 4h reset | `modules/mod-content-scaling` | ✅ compiles, reviewed, review fixes in progress |
-| Milestone gates (mechanism + gate 100/200 quests) | `modules/mod-milestone-gates` + `rev_1797531016982452401.sql` | ✅ compiles, not reviewed yet |
-| Item enhancements + first kit slice | `modules/mod-item-enhancements` | ✅ compiles, not reviewed yet |
+| Fixed instance scaling, raid cap 5, 4h reset | `modules/mod-content-scaling` | ✅ compiles, reviewed, fixes applied |
+| Milestone gates (mechanism + gate 100/200 quests) | `modules/mod-milestone-gates` + `rev_1797531016982452401.sql` | ✅ compiles, reviewed, fixes + rebalance applied |
+| Item enhancements + first kit slice | `modules/mod-item-enhancements` | ✅ compiles, reviewed, fixes + rebalance applied |
 | Design: balance model, upgrade-kit catalog, milestone gates | `balance.md`, `features/*` | ✅ |
 
 **Server smoke test passed (2026-12-17):** worldserver boots with all 5 modules, the DB updater applies

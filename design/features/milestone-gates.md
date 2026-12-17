@@ -175,6 +175,10 @@ Mastery = quest **100129**, spell **103129**, tabard **100713**.
   Master; `1` is the designed system (`max = min(gate, expansion cap)`, 100-steps to 1000) for when
   trainers stop selling rank spells and recipes exist past 450.
 - Never lowers max below the current value (grandfathered characters keep their skill).
+- Missing gate quests are logged at startup and their gates skipped; `Enable = 0` restores each
+  profession's stock rank max on login. Known side effects: rank achievements are awarded at
+  purchase while gated, a GM `.setskill` max is rewritten to the gated one, and racial skill
+  bonuses let those races take a gate quest slightly early.
 - Config: enable, enforced gate list (`"100,200"` — only gates with quests), quest id base, skills
   without gates (default Fishing/Cooking/First Aid, still expansion-capped), expansion schedule
   (`1:350,58:700,68:1000`), message texts.
@@ -188,7 +192,8 @@ Mastery = quest **100129**, spell **103129**, tabard **100713**.
 (`PrevQuestID`), both need the skill at the gate (`RequiredSkillID/Points`). Gold is a required-money
 cost (`RewardMoney` negative). Givers/enders: the profession trainers of Stormwind, Ironforge,
 Orgrimmar and Undercity; Jewelcrafting: Farii (Exodar), Kalinda and Aleinia (Silvermoon). The
-trainers get the quest-giver npcflag (`| 2`).
+trainers get the quest-giver npcflag (`| 2`); the Skinning/Inscription trainers that lacked gossip
+also get `| 1`, or the client would show only the quest window.
 
 | Profession | Gate 100 (1g) | Gate 200 (5g): proof + cross-profession item |
 |---|---|---|

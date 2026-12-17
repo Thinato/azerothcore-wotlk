@@ -10,17 +10,18 @@
 #                     pass the expansion cap for the character's level (see below).
 #                     Design: design/features/milestone-gates.md
 #        Default:     1 - (Enabled)
-#                     0 - (Disabled, stock skill max values; already-clamped maxes stay as saved
-#                          until the next trainer rank or .setskill rewrites them)
+#                     0 - (Disabled, stock skill max values; on login each profession's max is
+#                          raised back to its stock rank max if an earlier run lowered it)
 
 MilestoneGates.Enable = 1
 
 #
 #    MilestoneGates.Gates
 #        Description: Comma-separated gate skill values that are enforced. Valid: multiples of 100
-#                     from 100 to 900. Only list gates whose quests exist in the world DB, or the
-#                     skill is blocked at that gate forever. The shipped content slice has the
-#                     gate-100 and gate-200 quests for the 11 stock primary professions.
+#                     from 100 to 900. Only list gates whose quests exist in the world DB; a gate
+#                     whose quest is missing is logged at startup and skipped. The shipped content
+#                     slice has the gate-100 and gate-200 quests for the 11 stock primary
+#                     professions.
 #        Default:     "100,200"
 
 MilestoneGates.Gates = "100,200"
@@ -54,7 +55,7 @@ MilestoneGates.ExcludedSkills = "356,185,129"
 #
 #    MilestoneGates.ExpansionCap.Schedule
 #        Description: Comma-separated "level:cap" pairs. A character uses the cap of the highest
-#                     listed level it has reached.
+#                     listed level it has reached; below the lowest listed level there is no cap.
 #        Default:     "1:350,58:700,68:1000"
 
 MilestoneGates.ExpansionCap.Enable = 1
@@ -67,6 +68,7 @@ MilestoneGates.ExpansionCap.Schedule = "1:350,58:700,68:1000"
 #                         selling Journeyman ... Grand Master; a rank only raises the max as far
 #                         as the gates allow. Use this while stock rank spells are on trainers.)
 #                     1 - (Own: max = min(gate cap, expansion cap); rank spells no longer matter.
+#                         Excluded skills still use min(stock rank max, expansion cap).
 #                         Steps of 100 up to 1000 as designed. Use once trainers stop selling
 #                         the rank spells and recipes exist past 450.)
 

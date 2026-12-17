@@ -39,6 +39,7 @@
 
 #include "Chat.h"
 #include "Config.h"
+#include "DBCStores.h"
 #include "Log.h"
 #include "ObjectMgr.h"
 #include "Player.h"
@@ -53,6 +54,7 @@
 #include <array>
 #include <limits>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -113,9 +115,13 @@ namespace
 
     MilestoneGatesConfig sCfg;
 
-    // Set while ApplyCap rewrites a max, so the re-entered OnPlayerSetSkill does not act (or message)
-    // a second time. thread_local: maps may update on several threads.
-    thread_local bool sApplyingCap = false;
+    // Gate quest ids that are missing from the world DB (filled at startup and on config reload).
+    // Their gates are skipped, so a missing quest never blocks a profession for good.
+    std::set<uint32> sMissingGateQuests;
+
+    // Skill whose max ApplyCap is rewriting (0 = none), so the re-entered OnPlayerSetSkill for that
+    // skill does not act (or message) a second time. thread_local: maps may update on several threads.
+    thread_local uint32 sCappingSkill = 0;
 
     // Result of the cap computation for one skill.
     struct SkillCap
@@ -126,13 +132,18 @@ namespace
         uint32 ExpansionCap = NO_CAP;
     };
 
-    std::vector<uint32> ParseUIntList(std::string const& value)
+    std::vector<uint32> ParseUIntList(std::string const& value, char const* option)
     {
         std::vector<uint32> list;
 
         for (std::string_view entry : Acore::Tokenize(value, ',', false))
-            if (Optional<uint32> number = Acore::StringTo<uint32>(entry))
+        {
+            std::string const token = Acore::String::Trim(std::string(entry));
+            if (Optional<uint32> number = Acore::StringTo<uint32>(token))
                 list.push_back(*number);
+            else
+                LOG_ERROR("module", "mod-milestone-gates: ignoring invalid entry '{}' in {}", token, option);
+        }
 
         return list;
     }
@@ -168,7 +179,7 @@ namespace
 
         std::string const gates = sConfigMgr->GetOption<std::string>("MilestoneGates.Gates", DEFAULT_GATES);
         sCfg.Gates.clear();
-        for (uint32 gate : ParseUIntList(gates))
+        for (uint32 gate : ParseUIntList(gates, "MilestoneGates.Gates"))
         {
             // Gate quest ids only exist for multiples of 100 in 100..900 (g = 0..8).
             if (gate < 100 || gate > 900 || gate % 100)
@@ -183,7 +194,8 @@ namespace
         sCfg.Gates.erase(std::unique(sCfg.Gates.begin(), sCfg.Gates.end()), sCfg.Gates.end());
 
         sCfg.ExcludedSkills = ParseUIntList(
-            sConfigMgr->GetOption<std::string>("MilestoneGates.ExcludedSkills", DEFAULT_EXCLUDED));
+            sConfigMgr->GetOption<std::string>("MilestoneGates.ExcludedSkills", DEFAULT_EXCLUDED),
+            "MilestoneGates.ExcludedSkills");
 
         sCfg.ExpansionEnable = sConfigMgr->GetOption<bool>("MilestoneGates.ExpansionCap.Enable", true);
         sCfg.ExpansionCaps = ParseExpansionCaps(
@@ -248,9 +260,10 @@ namespace
         if (!sCfg.ExpansionEnable)
             return NO_CAP;
 
+        // Below the lowest listed level the schedule does not apply.
         auto itr = sCfg.ExpansionCaps.upper_bound(level);
         if (itr == sCfg.ExpansionCaps.begin())
-            return sCfg.ExpansionCaps.begin()->second;
+            return NO_CAP;
 
         return std::prev(itr)->second;
     }
@@ -274,7 +287,7 @@ namespace
         for (uint32 gate : sCfg.Gates)
         {
             uint32 const questId = GetGateQuest(skill, gate);
-            if (player->GetQuestRewardStatus(questId))
+            if (sMissingGateQuests.contains(questId) || player->GetQuestRewardStatus(questId))
                 continue;
 
             if (gate < result.Cap)
@@ -296,18 +309,37 @@ namespace
     {
         uint32 stockMax = 0;
 
-        for (auto const& [spellId, playerSpell] : player->GetSpellMap())
+        for (uint32 spellId : sSpellMgr->GetSkillRankSpells(skillId))
+            if (player->HasSpell(spellId))
+                if (SpellLearnSkillNode const* node = sSpellMgr->GetSpellLearnSkill(spellId))
+                    stockMax = std::max<uint32>(stockMax, node->maxvalue);
+
+        // No rank spell (e.g. GM .setskill): the caller decides.
+        return stockMax ? stockMax : fallback;
+    }
+
+    // Logs and records gate quests missing from the world DB; their gates are skipped by ComputeCap.
+    void ValidateGateQuests()
+    {
+        sMissingGateQuests.clear();
+
+        for (GatedSkill const& skill : GATED_SKILLS)
         {
-            if (playerSpell->State == PLAYERSPELL_REMOVED)
+            // Planned skill lines (Woodcutting, Woodworking) are inert until they exist.
+            if (IsExcluded(skill.SkillId) || !sSkillLineStore.LookupEntry(skill.SkillId))
                 continue;
 
-            if (SpellLearnSkillNode const* node = sSpellMgr->GetSpellLearnSkill(spellId))
-                if (node->skill == skillId)
-                    stockMax = std::max<uint32>(stockMax, node->maxvalue);
-        }
+            for (uint32 gate : sCfg.Gates)
+            {
+                uint32 const questId = GetGateQuest(skill, gate);
+                if (sObjectMgr->GetQuestTemplate(questId))
+                    continue;
 
-        // No rank spell (e.g. GM .setskill): keep whatever max the skill already has.
-        return stockMax ? stockMax : fallback;
+                LOG_ERROR("module", "mod-milestone-gates: gate quest {} ({} gate {}) does not exist; "
+                    "the gate is skipped", questId, skill.Name, gate);
+                sMissingGateQuests.insert(questId);
+            }
+        }
     }
 
     void SendGateMessage(Player* player, GatedSkill const& skill, SkillCap const& cap)
@@ -340,7 +372,12 @@ namespace
         if (!value || !currentMax)
             return cap;
 
-        uint32 const base = sCfg.OwnMax && cap.Cap != NO_CAP ? cap.Cap : GetStockMax(player, skill.SkillId, currentMax);
+        // Excluded skills have no gates to own, so even with OwnMax they keep the stock rank max
+        // (still clamped by the expansion cap below).
+        bool const ownMax = sCfg.OwnMax && !IsExcluded(skill.SkillId) && cap.Cap != NO_CAP;
+        // Without a rank spell (GM-set skill) the max follows the cap, so a turn-in still raises it.
+        uint32 const base = ownMax ? cap.Cap :
+            GetStockMax(player, skill.SkillId, cap.Cap != NO_CAP ? cap.Cap : currentMax);
         uint32 target = std::min(base, cap.Cap);
 
         // Never take away skill a character already has (grandfathered characters, GM-set values).
@@ -351,9 +388,9 @@ namespace
             LOG_DEBUG("module", "mod-milestone-gates: player {} skill {} max {} -> {} (gate {}, expansion cap {})",
                 player->GetGUID().ToString(), skill.SkillId, currentMax, target, cap.Gate, cap.ExpansionCap);
 
-            sApplyingCap = true;
+            sCappingSkill = skill.SkillId;
             player->SetSkill(uint16(skill.SkillId), player->GetSkillStep(uint16(skill.SkillId)), value, uint16(target));
-            sApplyingCap = false;
+            sCappingSkill = 0;
         }
 
         return cap;
@@ -363,6 +400,30 @@ namespace
     {
         uint16 const value = player->GetPureSkillValue(skillId);
         return value && value >= player->GetPureMaxSkillValue(skillId);
+    }
+
+    // Module disabled: give back the stock rank max that an earlier enabled run lowered. The core
+    // (Player::_addSpell) only raises a max when a new rank's max is higher, and the next rank needs
+    // more skill than a gated max allows, so without this a lowered max would stay forever.
+    // Only raises, never lowers (GM-raised maxes are kept).
+    void RestoreStockMax(Player* player)
+    {
+        for (GatedSkill const& skill : GATED_SKILLS)
+        {
+            if (!player->HasSkill(skill.SkillId))
+                continue;
+
+            uint16 const value = player->GetPureSkillValue(skill.SkillId);
+            uint16 const currentMax = player->GetPureMaxSkillValue(skill.SkillId);
+            uint32 const stockMax = GetStockMax(player, skill.SkillId, currentMax);
+            if (!value || stockMax <= currentMax)
+                continue;
+
+            LOG_DEBUG("module", "mod-milestone-gates: disabled, restoring player {} skill {} max {} -> {}",
+                player->GetGUID().ToString(), skill.SkillId, currentMax, stockMax);
+            player->SetSkill(uint16(skill.SkillId), player->GetSkillStep(uint16(skill.SkillId)), value,
+                uint16(stockMax));
+        }
     }
 
     void ApplyAll(Player* player, bool remind)
@@ -383,11 +444,22 @@ namespace
 class mod_milestone_gates_world : public WorldScript
 {
 public:
-    mod_milestone_gates_world() : WorldScript("mod_milestone_gates_world", { WORLDHOOK_ON_AFTER_CONFIG_LOAD }) { }
+    mod_milestone_gates_world() : WorldScript("mod_milestone_gates_world", {
+        WORLDHOOK_ON_AFTER_CONFIG_LOAD,
+        WORLDHOOK_ON_STARTUP
+    }) { }
 
-    void OnAfterConfigLoad(bool /*reload*/) override
+    // On a reload the quest templates are loaded already, so re-check the (possibly new) gate list.
+    void OnAfterConfigLoad(bool reload) override
     {
         LoadConfig();
+        if (reload)
+            ValidateGateQuests();
+    }
+
+    void OnStartup() override
+    {
+        ValidateGateQuests();
     }
 };
 
@@ -406,7 +478,10 @@ public:
     void OnPlayerLogin(Player* player) override
     {
         if (!sCfg.Enable)
+        {
+            RestoreStockMax(player);
             return;
+        }
 
         ApplyAll(player, true);
     }
@@ -426,7 +501,7 @@ public:
         uint32 newValue) override
     {
         // While loading, rewarded quests may not be known yet; OnPlayerLogin applies the caps.
-        if (!sCfg.Enable || sApplyingCap || !newValue || player->GetSession()->PlayerLoading())
+        if (!sCfg.Enable || skillId == sCappingSkill || !newValue || player->GetSession()->PlayerLoading())
             return;
 
         GatedSkill const* skill = FindGatedSkill(skillId);

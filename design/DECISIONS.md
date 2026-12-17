@@ -223,3 +223,12 @@ Format: **date — area — decision.** *Why:* reasoning.
   closes the difficulty-change and join/leave resets before the first boss, while binding on entry would
   lock players out of mistaken copies for 4 h. Accepted side effect: normal-mode perm binds can make an
   LFG match unenterable until the next global reset.
+- **2026-12-17 — Milestone gates — review fixes —** `Enable = 0` restores each profession's stock rank
+  max on login (only raises); gate quests missing from the world DB are logged at startup/reload and
+  their gates skipped; without a rank spell the max follows the cap; `OwnMax = 1` leaves excluded skills
+  at `min(stock, expansion cap)`; below the schedule's lowest level there is no expansion cap; the
+  gossip-less Skinning/Inscription trainers get npcflag `| 3`. *Why:* the core only raises a max to a
+  new rank's (higher) max and the next rank needs more skill than the gated max, so a disabled module
+  left maxes stuck; a missing quest would block a profession forever; a trainer without gossip shows
+  only the quest window once a quest is available. Accepted: rank achievements still award at purchase
+  while gated, GM `.setskill` maxes are rewritten, racial bonuses allow slightly early gate quests.

@@ -34,7 +34,12 @@ max     = OwnMax ? allowed : min(stock rank max, allowed)      -- never below th
   - `OnPlayerCompleteQuest`: the profession whose gate quest was just rewarded.
 - **Stock rank max** (clamp mode) is read from the rank spells the player knows
   (`SpellMgr::GetSpellLearnSkill`, `step × 75`), not from the skill field, because the field holds
-  the gated value. Without a rank spell (GM-set skill) the current max is kept.
+  the gated value (`SpellMgr::GetSkillRankSpells` + `Player::HasSpell`). Without a rank spell
+  (GM-set skill) the max follows the cap (or stays as is when nothing caps it), so a turn-in still
+  raises it.
+- **Missing gate quests:** at startup (and on config reload) every gate quest of every gated skill
+  is looked up; a missing one is logged as an error and its gate is skipped, so a missing quest
+  never blocks a profession for good.
 - **Never takes skill away:** the max is never set below the current value, so characters that
   were already past a gate keep their skill (they just cannot raise the max until they do the quest).
 - **Gate state** comes from the quest log (`Player::GetQuestRewardStatus`); there is no extra table.
@@ -55,7 +60,8 @@ quests (22) for the 11 stock primary professions, on the capital-city trainers (
 Ironforge, Orgrimmar, Undercity; Jewelcrafting in the Exodar and Silvermoon). The requirement list
 is in the design doc.
 
-Only list gates in `MilestoneGates.Gates` whose quests exist, or the skill is stuck at that gate.
+Only list gates in `MilestoneGates.Gates` whose quests exist; a gate with a missing quest is logged
+at startup and skipped.
 
 ## Configuration
 
@@ -68,5 +74,16 @@ mode, and message texts.
 - Secondary-profession "light gates", gates 300–900, Mastery, commissions and Artisan's Seals are
   not built (see the design doc's status section).
 - Woodcutting (900) and Woodworking (901) are in the table but inert until the skill lines exist.
-- Disabling the module does not restore maxes that it lowered; the next trainer rank or `.setskill`
-  rewrites them (or re-enable with `Gates = ""` and `ExpansionCap.Enable = 0` for one login).
+- **Disabling** (`Enable = 0`) restores on login every profession's max to its stock rank max when
+  that is higher than the saved one (the core would not: `Player::_addSpell` only raises a max to a
+  new rank's max, and the next rank needs more skill than a gated max allows).
+- **Rank achievements while gated:** buying Journeyman … Grand Master still learns the rank spell, so
+  the rank achievements ("Journeyman Blacksmith" etc.) are awarded at purchase even though the max
+  stays at the gate.
+- **GM `.setskill` max is overwritten:** `OnPlayerSetSkill` rewrites any max a GM sets to the gated
+  one (the value itself is kept). Disable the module or reward the gate quests to lift it.
+- **Racial skill bonuses** (e.g. Gnome Engineering +15, Draenei Jewelcrafting +5, Blood Elf
+  Enchanting +10) count for the gate quests' skill requirement (`GetBaseSkillValue`), so those races
+  can take a gate quest slightly before the skill bar reaches the gate.
+- `OwnMax = 1` applies to gated skills only; excluded skills keep `min(stock rank max, expansion cap)`.
+- A level below the lowest level in `ExpansionCap.Schedule` has no expansion cap.

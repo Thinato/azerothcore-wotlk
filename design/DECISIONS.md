@@ -185,3 +185,32 @@ Format: **date — area — decision.** *Why:* reasoning.
   (SW, IF, Org, UC; JC in Exodar/Silvermoon). Fixed item lists (quests cannot express "any 5 of 25"). Gear-piece and
   wand proofs lowered to 3; BS/Engi use their TBC partner (JC/Alchemy) for the cross-profession item until
   Woodworking exists. *Why:* small-server balance; a missing profession cannot be a requirement.
+- **2026-12-17 — Enhancements — mechanism —** Kits cast Blizzard test spell 47101 (4 s cast, any-item
+  target, its enchant 3288 has no effects, no item uses it); `spell_item_enhancement_kit` validates in
+  CheckCast and replaces the enchant effect with "step + 1". *Why:* the client already has the spell, so
+  item targeting, the cast bar and error text work with no client patch; the spell flow consumes the
+  kit natively.
+- **2026-12-17 — Enhancements — stats —** Bonus applied through `PlayerScript` hooks while the core applies
+  item mods (stats, weapon damage, armor/block), with the per-slot amount recorded on the player and
+  removed exactly; steps in `characters.custom_item_enhancement`, cached at world init after an orphan
+  sweep. No enchant slot is used. *Why:* a spare enchant slot holds 3 effects, needs a DBC row per
+  stat/amount, collides with random-property items and shows on the client tooltip; recorded removal
+  keeps stats exact across relog, swaps, step changes and config reloads.
+- **2026-12-17 — Enhancements — rounding —** Every positive stat (and armor/block) gains at least +1 per
+  enhanced step (`ItemEnhancements.MinGainPerStat = 1`). *Why:* +5 % of a +2 stat rounds to 0, so
+  Superior on leveling gear would do nothing; +1 matches a Blizzard minor enchant and is irrelevant at
+  higher levels.
+- **2026-12-17 — Enhancements — not scaled in v1 —** Resistances, druid feral AP from weapon DPS, item
+  spells and heirlooms (heirlooms are excluded as targets). *Why:* each needs extra hooks with
+  recompute-on-remove risk; small share of item power.
+- **2026-12-17 — Upgrade kits — first slice —** Built kits T1–T5 for all 8 lines (40 items) and 35
+  recipes (all but Joinery), auto-learned at the tier skill. Joinery recipes wait for the Woodworking
+  skill line; Honing T2–T5 use the band's sharpening stone instead of refined wood until Woodworking
+  ships; Setting uses the first gem of each "A or B" pair. *Why:* the missing skill line and reagents do
+  not exist yet; everything else follows the catalog.
+- **2026-12-17 — Upgrade kits — Tinker targets —** Tinker kits accept guns and every weapon/armor with
+  `RequiredSkill = 202`, not only head-slot goggles. *Why:* rule 2 bars all other lines from Engineering
+  gear, so Engineering-only trinkets and similar would otherwise have no upgrade path.
+- **2026-12-17 — Upgrade kits — kit counting —** Steps 3–4 need two kits of the same item entry; kits of
+  different tiers are not mixed. Kit `SellPrice` = half the reagents' vendor value. *Why:* simple, and no
+  vendor arbitrage from crafting kits.

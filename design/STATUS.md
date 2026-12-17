@@ -12,12 +12,13 @@ Tracking lives in beads (`bd list` — epic `ac-3bf`); decisions in [DECISIONS.m
 | Faster gathering-node respawn (½, floor 60s) | `pending_db_world/rev_1786467768969355001.sql` | ✅ applied, backup verified |
 | Profession slots (1→6 by level, starting gatherer) | `modules/mod-profession-slots` | ✅ compiles, reviewed (approved) |
 | Crafting/gathering XP, kill XP ×0.5 | `modules/mod-profession-xp` | ✅ compiles, reviewed, exploit fixed |
-| Fixed instance scaling, raid cap 5, 4h reset | `modules/mod-content-scaling` | ✅ compiles, reviewed, fixes in progress |
+| Fixed instance scaling, raid cap 5, 4h reset | `modules/mod-content-scaling` | ✅ compiles, reviewed, review fixes in progress |
 | Milestone gates (mechanism + gate 100/200 quests) | `modules/mod-milestone-gates` + `rev_1797531016982452401.sql` | ✅ compiles, not reviewed yet |
-| Item enhancements + first kit slice | `modules/mod-item-enhancements` | 🚧 in progress |
+| Item enhancements + first kit slice | `modules/mod-item-enhancements` | ✅ compiles, not reviewed yet |
 | Design: balance model, upgrade-kit catalog, milestone gates | `balance.md`, `features/*` | ✅ |
 
-**Nothing has been playtested in-game yet.** Next step is a server start + client smoke test.
+**Server smoke test passed (2026-12-17):** worldserver boots with all 5 modules, the DB updater applies
+every pending migration, no DB errors for custom IDs. **Not yet playtested in a client.**
 
 ## Required runtime config
 See [server-config.md](server-config.md). Applied to `~/azeroth-server/etc/worldserver.conf`

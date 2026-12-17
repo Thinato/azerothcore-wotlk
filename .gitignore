@@ -11,6 +11,9 @@
 !/modules/CMakeLists.txt
 !/modules/*.h
 !/modules/*.cmake
+!/modules/mod-profession-slots
+!/modules/mod-profession-xp
+!/modules/mod-content-scaling
 /build*/
 /var/*
 !/var/build/.gitkeep

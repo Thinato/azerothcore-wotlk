@@ -1,0 +1,70 @@
+[worldserver]
+
+########################################
+# mod-profession-slots configuration
+########################################
+#
+#    ProfessionSlots.Enable
+#        Description: Enable the level-gated primary-profession slot system. When enabled, the
+#                     module owns the player's "free primary professions" counter and the core
+#                     setting MaxPrimaryTradeSkill no longer limits anything (see README).
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled, stock MaxPrimaryTradeSkill behaviour)
+
+ProfessionSlots.Enable = 1
+
+#
+#    ProfessionSlots.Schedule
+#        Description: Comma-separated "level:slots" pairs. A character has the slot count of the
+#                     highest listed level it has reached (0 below the first entry). Slots are the
+#                     TOTAL number of primary professions (gathering + crafting) it may know.
+#                     Fishing, Cooking and First Aid are secondary and never use a slot.
+#        Default:     "1:1,5:2,20:3,40:4,60:5,80:6"
+
+ProfessionSlots.Schedule = "1:1,5:2,20:3,40:4,60:5,80:6"
+
+#
+#    ProfessionSlots.Announce.Enable
+#        Description: Send a system message when a level-up unlocks a new slot.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+#
+#    ProfessionSlots.Announce.Text
+#        Description: Message text. First {} = slots now unlocked, second {} = max slots in the
+#                     schedule.
+#        Default:     "You can now learn another profession ({}/{})."
+
+ProfessionSlots.Announce.Enable = 1
+ProfessionSlots.Announce.Text = "You can now learn another profession ({}/{})."
+
+#
+#    ProfessionSlots.StartingProfession.Enable
+#        Description: On a character's first login, teach the class's starting gathering
+#                     profession at rank 1 (Apprentice) if it knows no primary profession yet.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ProfessionSlots.StartingProfession.Enable = 1
+
+#
+#    ProfessionSlots.StartingSpell.<Class>
+#        Description: Rank-1 primary-profession skill spell taught on first login. 0 = none.
+#                     Must be the skill spell itself (SPELL_EFFECT_SKILL), not the trainer spell:
+#                       2575 - Mining          (skill 186)
+#                       2366 - Herb Gathering  (skill 182, Herbalism)
+#                       8613 - Skinning        (skill 393)
+#                     Druid: Woodcutting does not exist yet, falls back to Herbalism (2366).
+#                     DeathKnight: class is disabled via CharacterCreating.Disabled.ClassMask.
+#        Default:     Warrior/Paladin 2575, Hunter/Rogue/Shaman 8613,
+#                     Priest/Mage/Warlock/Druid 2366, DeathKnight 0
+
+ProfessionSlots.StartingSpell.Warrior = 2575
+ProfessionSlots.StartingSpell.Paladin = 2575
+ProfessionSlots.StartingSpell.Hunter = 8613
+ProfessionSlots.StartingSpell.Rogue = 8613
+ProfessionSlots.StartingSpell.Priest = 2366
+ProfessionSlots.StartingSpell.DeathKnight = 0
+ProfessionSlots.StartingSpell.Shaman = 8613
+ProfessionSlots.StartingSpell.Mage = 2366
+ProfessionSlots.StartingSpell.Warlock = 2366
+ProfessionSlots.StartingSpell.Druid = 2366

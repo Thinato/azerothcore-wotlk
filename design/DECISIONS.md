@@ -88,3 +88,20 @@ Format: **date — area — decision.** *Why:* reasoning.
   any snapshotted quest that classifies as exempt. Reverting one quest means restoring it from the
   snapshot and pinning it in `custom_quest_reward_exempt` (snippet in quest-reward-rework.md). *Why:*
   re-running is safe and a revert stays in place.
+- **2026-12-17 — Crafting XP —** XP per action = `Fraction × XPForLevel(Leff) × LevelsPerSkillPoint(refSkill)
+  × ColorMult`, with refSkill = recipe/node yellow threshold and Leff = min(recipe level, player level).
+  *Why:* expressing XP as a share of the level the skill maps to keeps the same share in every band
+  (absorbs the 60→70 / 70→80 XP jumps) and makes low recipes pay low-level amounts.
+- **2026-12-17 — Crafting XP —** Color multipliers = stock skill-up chances (1 / 0.75 / 0.25 / 0).
+  *Why:* expected XP per skill point is then color-independent, so green farming is never better than
+  leveling and a profession's total XP is bounded by its skill points.
+- **2026-12-17 — Crafting XP —** No XP when the skill is at its current max (rank cap or absolute cap),
+  `CappedSkillMultiplier = 0`. *Why:* orange recipes frozen at a rank cap were the only unbounded
+  repeatable XP source; closing it keeps "no per-player throttles" safe.
+- **2026-12-17 — Crafting XP —** Defaults: crafting 15 % per profession leveled in band, gathering half
+  of that (7.5 %), kill XP × 0.5 in the module (`Rate.XP.Kill` stays 1). *Why:* with 2 crafting + 1
+  gathering this gives ≈ quests 50 / crafting 25 / kills 15 / gathering 6 / explore 4 %.
+- **2026-12-17 — Crafting XP —** Fishing XP implemented but off by default. *Why:* no node respawn and
+  easily automated; gathering-style bands are kept for when we want it.
+- **2026-12-17 — Crafting XP —** Skill→level map is a conf string (`1:1,300:60,375:70,450:80`).
+  *Why:* the planned cap raise (350/700/1000) only needs a conf change, not code.

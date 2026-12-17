@@ -2,9 +2,42 @@
 
 - **Tier:** 🟢 Data (kit items + recipes) — mechanics/validation live in the enhancement module
   ([item-enhancements.md](item-enhancements.md)) 🟡
-- **Status:** 🧭 Planned — catalog designed, IDs allocated, not built
+- **Status:** 🚧 First slice built — module validation done, Classic kits T1–T5 of all 8 lines + 35 recipes
+  (server side); catalysts, T6–T11 and the client recipe patch pending
 - **Depends on:** [item-enhancements.md](item-enhancements.md) (ladder, storage);
   [content-scaling.md](content-scaling.md) (boss mats); [../balance.md](../balance.md) (cost model)
+
+## Implementation status (first slice)
+Built in `modules/mod-item-enhancements` +
+`data/sql/updates/pending_db_world/rev_1797531391669389029.sql`:
+- **Kits T1–T5 of every line** (40 items: `100400 + line*12 + (tier-1)`, tiers 1–5). Class 0 / subclass 6,
+  uncommon, BoE, stack 20, `SellPrice` = half the reagents' vendor value (no vendor arbitrage). Each kit
+  has one charge of spell **47101**, which the module turns into "apply this kit" (see
+  [item-enhancements.md](item-enhancements.md), "Implementation").
+- **`custom_upgrade_kit`** (world) is live: `item_entry, line, tier, kind`. Godly / Mythical catalysts
+  only need rows with kind 1 / 2 and tier 5 / 8 / 11 (their expansion's top tier); the module already
+  enforces steps 5–8, Masterful+ first, and expansion-endgame eligibility.
+- **35 recipes** (`101000 + line*12 + (tier-1)`), auto-learned at the tier's recipe skill (30 / 100 / 175 /
+  240 / 300), yellow +25 / gray +50, server side only. **The client `Spell.dbc` / `SkillLineAbility.dbc`
+  patch is still needed** for them to show in the trade window (pipeline: project memory
+  `custom-recipe-pipeline`).
+- **Validation** follows "Targeting rules" (next section), with the deviations below.
+
+Deviations from the catalog (logged in [../DECISIONS.md](../DECISIONS.md)):
+- **Joinery (line 4):** kit items exist, **no recipes** yet — the Woodworking skill line (901) and the
+  refined-wood reagents do not exist. Recipe spells 101048–101052 stay reserved.
+- **Honing T2–T5:** the refined-wood secondary is replaced for now by the band's sharpening stone
+  (Coarse / Heavy / Solid / Dense Sharpening Stone, 1 each). Switch to refined wood when Woodworking ships.
+- **Setting T1–T5:** "gem A or gem B" became the first gem listed (Malachite, Shadowgem, Jade, Aquamarine,
+  Star Ruby); a recipe can only name one reagent.
+- **Tinker:** accepts guns and **any** weapon/armor with `RequiredSkill = 202`, not only head-slot goggles —
+  otherwise Engineering-only trinkets and other gear would have no kit at all (rule 2 bars every other line).
+  Consumable (bomb/dummy) kits are not in v1, as rule 7 allows.
+- **Kits per step:** steps 3–4 need two kits **of the same item entry** in the bags; mixing a T3 and a T5
+  kit of the same line is not counted together.
+- Real item spread checked against the tier ceilings: almost every weapon/armor item falls into the
+  tier its RequiredLevel suggests (of 20,150 items, only 11 with RequiredLevel ≤ 50 are pushed up a tier by
+  ItemLevel), so the ceilings stay.
 
 ## Purpose
 The **catalog** of upgrade-kit items: which profession crafts them, their reagents, which items they
@@ -290,9 +323,9 @@ Catalyst (Joinery, line 4) = item 100500 + 24 + 2 + 1 = **100527**, recipe **101
 
 ## Acceptance criteria
 - [ ] Every kit line has 11 tiers with recipes at the listed skills.
-- [ ] Each line refuses items outside its subclass list; Joinery refuses ammo and stackables.
-- [ ] A kit refuses an item above its tier ceiling and accepts items below it.
-- [ ] Steps 1–4 consume 1/1/2/2 kits; steps 5–8 require the right catalyst on an eligible item.
+- [ ] Each line refuses items outside its subclass list; Joinery refuses ammo and stackables. *(implemented, untested in game)*
+- [ ] A kit refuses an item above its tier ceiling and accepts items below it. *(implemented, untested in game)*
+- [ ] Steps 1–4 consume 1/1/2/2 kits; steps 5–8 require the right catalyst on an eligible item. *(implemented; catalysts not built)*
 
 ## Open questions
 - ~~Full kit list per tier per profession~~ **Decided:** 8 lines × 11 tiers above.

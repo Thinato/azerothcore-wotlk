@@ -1,0 +1,34 @@
+[worldserver]
+
+########################################
+# mod-item-enhancements configuration
+########################################
+#
+# Upgrade kits advance an item's enhancement step (design/features/item-enhancements.md).
+# Each step adds a cumulative share of the item's own stats, armor, block value and weapon damage.
+# Data: world.custom_upgrade_kit (kit -> line, tier, kind), characters.custom_item_enhancement (steps).
+#
+#    ItemEnhancements.Enable
+#        Description: Master switch. When disabled, kits refuse to apply and no enhancement bonus is
+#                     applied to newly equipped items (steps stay stored and come back when re-enabled).
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ItemEnhancements.Enable = 1
+
+#
+#    ItemEnhancements.StepPercents
+#        Description: Cumulative stat bonus in percent for steps 1-8
+#                     (Superior, Superior+, Masterful, Masterful+, Godly, Godly+, Mythical, Mythical+).
+#                     Exactly 8 comma-separated values. Changes apply to items equipped after a reload.
+#        Default:     "5,10,16,22,30,38,48,60"
+
+ItemEnhancements.StepPercents = "5,10,16,22,30,38,48,60"
+
+#
+#    ItemEnhancements.MinGainPerStat
+#        Description: Smallest bonus a positive stat (and armor / block value) gets from any step above
+#                     zero, so enhancing low-level gear with tiny stats is never a no-op.
+#        Default:     1
+
+ItemEnhancements.MinGainPerStat = 1

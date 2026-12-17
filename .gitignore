@@ -14,6 +14,7 @@
 !/modules/mod-profession-slots
 !/modules/mod-profession-xp
 !/modules/mod-content-scaling
+!/modules/mod-item-enhancements
 !/modules/mod-milestone-gates
 /build*/
 /var/*

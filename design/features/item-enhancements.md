@@ -1,7 +1,7 @@
 # Feature: Tiered Item Enhancements
 
 - **Tier:** 🟡 Server + 🔴 Client
-- **Status:** 🧭 Planned
+- **Status:** 🚧 Server side implemented (`modules/mod-item-enhancements`), client tag pending
 - **Depends on:** crafting economy (kits are crafted — see [upgrade-kits.md](upgrade-kits.md)); enhancement module
 - **Related:** [upgrade-kits.md](upgrade-kits.md) (kit catalog & costs)
 
@@ -93,17 +93,41 @@ Each profession's kit enhances the gear that profession **crafts**:
 ## Binding
 Enhancing (like enchanting/gemming) does **not** change bind state — BoE stays BoE, BoP stays BoP.
 
+## Implementation (server) 🟡
+Module `modules/mod-item-enhancements` (README there has the details).
+- **Applying:** a kit casts Blizzard test spell **47101** (4 s cast, any-item target, enchant 3288 has no
+  effects, unused). The spell script checks the target, cancels the enchant and raises the step by one.
+  The client already knows this spell, so kits work without a client patch.
+- **Storage:** `characters.custom_item_enhancement` (item guid → step, last kit line/tier). Cached at
+  world init after deleting rows whose item no longer exists (a reused guid never inherits a step);
+  `Player::DestroyItem` deletes the row at once.
+- **Stats — why hooks, not an enchant slot:** a spare enchant slot (`PROP_ENCHANTMENT_SLOT_*`) would need
+  one `SpellItemEnchantment` row per stat/amount, holds only 3 effects (items have up to 10 stats plus
+  armor and damage), collides with random-property items that use those slots, and the client would
+  show it. Instead three `PlayerScript` hooks add the bonus while the core applies item mods:
+  `OnPlayerApplyItemModsBefore` (stats), `OnPlayerApplyWeaponDamage` (damage),
+  `OnPlayerCustomScalingStatValueBefore` (armor and shield block value). The amount added per slot is
+  recorded on the player and the removal subtracts exactly that, so relog, unequip/equip, trade, a step
+  change on a worn item or a config reload cannot leave stats behind. No enchant, temp-enchant or gem
+  slot is touched.
+- **Rounding:** each positive stat gets `round(value × bonus)`, at least **+1** per step (config
+  `MinGainPerStat`), so low-level gear with +2/+3 stats still gains something.
+- **Not scaled (v1):** resistances, druid feral AP from weapon DPS, item spells, heirlooms.
+- **Testing:** `.enhance info` (any player: equipped steps), `.enhance set <slot> <step>` (GM).
+- **Pending:** client tag (the module does not yet send the step via addon message), enchantment
+  enhancements (deferred).
+
 ## Tuning knobs
 - Stat magnitude curve per tier.
 - How many regular-kit tiers vs rare-material tiers.
 - Kit costs and rare-material sources (in [upgrade-kits.md](upgrade-kits.md)).
 
 ## Acceptance criteria
-- [ ] Applying a kit advances the item's enhancement count and adds stats — **always successfully**.
+- [ ] Applying a kit advances the item's enhancement count and adds stats — **always successfully**. *(implemented server-side; not yet built or tested in game)*
 - [ ] A **colored tag** ("Masterful", …) shows **under** the item name, encoding the count via base/`+`.
-- [ ] Enhancements **stack** with enchant + temp enchant + gems (no slot conflict).
-- [ ] Godly/Mythical require **rare materials**, not regular kits.
-- [ ] Bind state is **unchanged** by enhancing.
+- [ ] Enhancements **stack** with enchant + temp enchant + gems (no slot conflict). *(by design: no slot is used; untested in game)*
+- [ ] Godly/Mythical require **rare materials**, not regular kits. *(module enforces catalysts; catalyst items not built)*
+- [ ] Bind state is **unchanged** by enhancing. *(the module never touches binding)*
 
 ## Open questions
 - ~~Exact stat magnitude curve per tier~~ **Decided (launch values):** +5/10/16/22/30/38/48/60%

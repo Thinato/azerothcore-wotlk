@@ -38,6 +38,10 @@ Upgrade kits (features/upgrade-kits.md). Kit lines: 0 Plating (BS), 1 Honing (BS
 | 100600–100605 | Boss mats: Azerothian Relic Shard, Primordial Essence, Outland Relic Shard, Fel-Touched Essence, Northrend Relic Shard, Titanic Essence |
 | 100606–100699 | Reserved (more boss mats / token catalogue) |
 
+Upgrade kits in use (mod-item-enhancements, `rev_1797531391669389029.sql`): tiers T1–T5 of every line,
+i.e. `100400 + line*12 + 0..4` = 100400–100404, 100412–100416, 100424–100428, 100436–100440,
+100448–100452, 100460–100464, 100472–100476, 100484–100488. T6–T11, catalysts and boss mats: not created yet.
+
 Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining, 1 Herbalism,
 2 Skinning, 3 Woodcutting, 4 Fishing, 5 Blacksmithing, 6 Leatherworking, 7 Tailoring, 8 Woodworking,
 9 Engineering, 10 Jewelcrafting, 11 Enchanting, 12 Alchemy, 13 Inscription, 14 Cooking, 15 First Aid.
@@ -56,6 +60,12 @@ Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining
 | 101000–101999 | Upgrade-kit recipes: kits `101000 + line*12 + (tier-1)` (to 101095); catalysts `101100 + line*6 + exp*2 + kind` (to 101147) |
 | 102000–102999 | Woodworking recipes |
 | 103000–103999 | Milestone-gate spells: `103000 + prof*10 + g` (g 0–8 = gates 100–900, 9 = Mastery perk), to 103159 |
+
+Upgrade-kit recipes in use: `101000 + line*12 + 0..4` for lines 0–3 and 5–7 (35 spells, T1–T5). Joinery
+(line 4) recipes 101048–101052 are reserved but not created (no Woodworking skill line yet).
+
+Borrowed Blizzard spell: **47101** "Test Riding Crop Enchant" is the use spell of every upgrade kit; it is
+bound to `spell_item_enhancement_kit` in `spell_script_names`. Do not give it to any other item.
 
 ## Skill lines
 | ID | Skill |
@@ -78,10 +88,15 @@ Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining
 | `custom_gameobject_respawn_backup` | Original `gameobject.spawntimesecs` (guid PK) for gathering nodes, for revert; written by the node-respawn migration |
 | `custom_quest_recipe_choice` | Curated quest → recipe reward choice (quest rework) |
 | `custom_quest_reward_exempt` | Manual exempt list; keeps reverted quests reverted |
-| `custom_upgrade_kit` | *(planned)* Kit item → line, tier, kind (regular/godly/mythical); read by the enhancement module |
+| `custom_upgrade_kit` | Kit item → line, tier, kind (0 regular / 1 Godly / 2 Mythical); read by mod-item-enhancements at world init |
 
 ## World states (characters DB `worldstates.entry`)
 Stock rows top out at 20008; 100000+ is custom.
 | ID | Use | Owner |
 |---|---|---|
 | 100001 | Time of the last global 4h instance reset (`ContentScaling.Reset.WorldStateId`) | modules/mod-content-scaling |
+
+## Custom DB tables (characters DB, prefix `custom_`)
+| Table | Use |
+|---|---|
+| `custom_item_enhancement` | Item guid → enhancement step (+ last kit line/tier, who applied it); owned by mod-item-enhancements |

@@ -52,3 +52,5 @@ Woodcutting materials in use (server-side `item_template` only, no client DBC ro
 |---|---|
 | `custom_quest_reward_backup` | Original quest reward columns, for per-quest revert |
 | `custom_gameobject_respawn_backup` | Original `gameobject.spawntimesecs` (guid PK) for gathering nodes, for revert; written by the node-respawn migration |
+| `custom_quest_recipe_choice` | Curated quest → recipe reward choice (quest rework) |
+| `custom_quest_reward_exempt` | Manual exempt list; keeps reverted quests reverted |

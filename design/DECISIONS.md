@@ -59,3 +59,32 @@ Format: **date — area — decision.** *Why:* reasoning.
   Northern Pine + Crystalsong) with the top wood (Netherwood; Frostwood) as a 10% bonus. *Why:* this
   answers the woodcutting doc's open question the same way the Miner's Crate spreads ores across an
   expansion.
+- **2026-12-17 — Quest rewards — crate slots —** Every transformed quest offers all six *playable* crate
+  families (Miner, Skinner, Tailor, Herbalist, Fisher, Cook) in choice slots 1-6, at the quest's tier.
+  Woodcutter's Crate is withheld until Woodworking is playable. After that, 7 families rotate into 6
+  slots by `QuestID mod 7`. *Why:* the player picks the profession they are leveling, so every slot is
+  a real choice and no profession is locked out of any quest.
+- **2026-12-17 — Quest rewards — recipe choice —** Curated in `custom_quest_recipe_choice`. A recipe
+  takes slot 6 and drops one family, chosen by `QuestID mod 6` so the dropped family rotates. The
+  seed is 7 quests, one real vendor recipe per tier. *Why:* there are no invented items, and
+  curation stays a data task.
+- **2026-12-17 — Quest rewards — who gets crates —** Only quests whose original rewards were entirely
+  gear or consumables (weapon, armor except shirts/tabards, consumable except "other",
+  ammo/quiver; below epic; not quest-referenced) are transformed. That is 1246 of 9464 quests. Quests
+  with no item rewards stay unchanged. *Why:* crate volume follows Blizzard's original gear pacing, so
+  crates supplement gathering instead of replacing it.
+- **2026-12-17 — Quest rewards — exemptions —** Exempt: class, profession/holiday sorts, repeatable,
+  daily, weekly and monthly quests, autocomplete/PvP/raid/world-event/legendary/Dungeon Finder quests,
+  `QuestLevel <= 0`, attunement chains (recursive to their first quest), recipe rewards, delivery-only
+  quests, and any quest with a protected reward (bags, class 15 misc/satchels, gems, trade goods,
+  keys, quest-start items, epics). *Why:* the brief said to exempt when unsure. Bags and satchels can be
+  curated later.
+- **2026-12-17 — Quest rewards — money —** `RewardMoney += min(50% of removed vendor value, tier cap)`.
+  Caps by tier: 1s / 5s / 15s / 30s / 60s / 1g50s / 3g. Measured average top-up runs from 43c (T1) to
+  2g12s (T7). Money never decreases. *Why:* this replaces part of the lost vendor value, and the
+  crate already pays the rest in materials.
+- **2026-12-17 — Quest rewards — reversibility —** `custom_quest_reward_backup` is written once and
+  never overwritten. The migration is declarative: it always recomputes from the snapshots and restores
+  any snapshotted quest that classifies as exempt. Reverting one quest means restoring it from the
+  snapshot and pinning it in `custom_quest_reward_exempt` (snippet in quest-reward-rework.md). *Why:*
+  re-running is safe and a revert stays in place.

@@ -55,7 +55,8 @@ contents and drive both Alchemy's reagents and Inscription's milling inputs.
 | 920–1000 | Icethorn (WotLK) | Icethorn · *Frost Lotus* |
 
 ## Respawn / tuning 🟢
-- Node respawn timers cut significantly (exact values in the node-respawn feature doc).
+- **Implemented:** node respawn (`spawntimesecs`) halved, floor 60s (e.g. Copper Vein 300s -> 150s; Peacebloom 120s -> 60s).
+  Originals in `custom_gameobject_respawn_backup`. See [DECISIONS.md](../DECISIONS.md).
 - Herb demand is doubled (Alchemy **and** Inscription), so watch density even more than Mining — herb
   nodes should be a touch denser than ore to keep both crafts fed.
 

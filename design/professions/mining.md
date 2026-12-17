@@ -44,7 +44,8 @@ and the Miner's Crate contents.
 | 920–1000 | Titanium (WotLK) | Titanium Ore · *Northrend epic gems* |
 
 ## Respawn / tuning 🟢
-- Node respawn timers cut significantly (exact values in the node-respawn feature doc).
+- **Implemented:** node respawn (`spawntimesecs`) halved, floor 60s (e.g. Copper Vein 300s -> 150s; Peacebloom 120s -> 60s).
+  Originals in `custom_gameobject_respawn_backup`. See [DECISIONS.md](../DECISIONS.md).
 - Watch density vs server population so nodes aren't perpetually stripped or perpetually idle.
 
 ## UI category tabs 🔴

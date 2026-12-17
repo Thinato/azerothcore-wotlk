@@ -49,6 +49,8 @@ the Fisher's Crate contents. Contiguous; caps land exactly on 350/700/1000.
 
 ## Respawn / tuning 🟢
 - Pool (school) respawn timers tuned generous so worked spots stay productive on a small population.
+- **Implemented:** fishing hole respawn halved, floor 60s (e.g. Lesser Sagefish School 3600s -> 1800s). Originals in
+  `custom_gameobject_respawn_backup`. See [DECISIONS.md](../DECISIONS.md).
 - Open water always yields something — Fishing should never feel node-starved like ore/herb can.
 
 ## Cross-profession / interactions

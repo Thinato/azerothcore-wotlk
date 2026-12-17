@@ -17,6 +17,16 @@ tops out at item entry 56806 and spell ~80864, so 100000+ is collision-free for 
 Crate families: 0 Miner, 1 Skinner, 2 Tailor, 3 Herbalist, 4 Woodcutter, 5 Fisher, 6 Cook.
 Example: Herbalist's Crate T3 = 100033.
 
+Woodcutting materials in use (server-side `item_template` only, no client DBC rows yet):
+| Range | Items |
+|---|---|
+| 100100–100110 | Logs, by skill band: Soft, Rough, Hard, Seasoned, Ironbark, Fel, Terokkar, Netherwood, Northern Pine, Crystalsong, Frostwood |
+| 100111–100119 | Free (future logs) |
+| 100120–100130 | Saps/resins, same order: Sticky Sap, Pine Resin, Amber Sap, Hardened Resin, Heartwood Sap, Fel Resin, Bramblesap, Nether Resin, Chilled Sap, Crystalline Resin, Frozen Sap |
+| 100131–100199 | Free (kindling, refined wood, etc.) |
+
+100200–100399 (new non-Mining rare mats): **none allocated** — crate rares all use existing Blizzard items.
+
 ## Spells (`spell_dbc.ID`)
 | Range | Use |
 |---|---|
@@ -41,3 +51,4 @@ Example: Herbalist's Crate T3 = 100033.
 | Table | Use |
 |---|---|
 | `custom_quest_reward_backup` | Original quest reward columns, for per-quest revert |
+| `custom_gameobject_respawn_backup` | Original `gameobject.spawntimesecs` (guid PK) for gathering nodes, for revert; written by the node-respawn migration |

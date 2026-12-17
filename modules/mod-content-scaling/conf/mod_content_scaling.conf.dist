@@ -22,15 +22,17 @@ ContentScaling.Enable = 1
 # --------------------------------
 #    ContentScaling.<Category>.Health
 #        Description: Creature max health multiplier. Applied once when the creature spawns and on
-#                     every respawn (never compounds). Must be > 0.
+#                     every respawn (never compounds). Must be > 0; values above 10 are clamped.
 #
 #    ContentScaling.<Category>.MeleeDamage
 #        Description: Multiplier for creature melee (white) damage dealt to players, their pets and
-#                     units they control. >= 0.
+#                     units they control. 0-10 (0 = no damage; values above 10 are clamped).
 #
 #    ContentScaling.<Category>.SpellDamage
 #        Description: Multiplier for creature spell damage (direct and periodic) dealt to players,
-#                     their pets and units they control. >= 0.
+#                     their pets and units they control, including DoT ticks whose caster has
+#                     despawned. 0-10. Percent-of-max-health damage (SPELL_AURA_PERIODIC_DAMAGE_PERCENT)
+#                     is never scaled.
 #
 #    Damage between two scaled NPCs (escort events, NPC vs NPC fights) uses the Health multiplier
 #    instead, so those fights keep their stock proportions.
@@ -95,10 +97,24 @@ ContentScaling.MapOverrides = ""
 #        Description: Comma-separated creature_template entries that are never scaled (health and
 #                     damage stay stock). Use for scripted NPCs whose encounter breaks with scaled
 #                     health. Player pets, guardians, totems, charmed units and player-ridden
-#                     vehicles (spell-click vehicles) are always excluded.
+#                     vehicles (spell-click vehicles and vehicles a player summoned) are always
+#                     excluded. The default lists the player drakes of The Oculus (27692 Emerald,
+#                     27755 Amber, 27756 Ruby) and Eye of Eternity (30161 Wyrmrest Skytalon) as a
+#                     second safety net.
+#        Default:     "27692,27755,27756,30161"
+
+ContentScaling.ExcludeEntries = "27692,27755,27756,30161"
+
+#
+#    ContentScaling.NeverScaleSpells
+#        Description: Comma-separated spell IDs whose damage and heals are never multiplied. Use for
+#                     scripted spells that compute their amount from a percent of max health (the
+#                     health pool is already scaled, so the multiplier would apply twice). Spells
+#                     with core percent effects are detected automatically: periodic percent damage,
+#                     percent heals (HEAL_PCT, HEAL_MAX_HEALTH, OBS_MOD_HEALTH) and health-leech heals.
 #        Default:     ""
 
-ContentScaling.ExcludeEntries = ""
+ContentScaling.NeverScaleSpells = ""
 
 #
 #    ContentScaling.ScaleCreatureHealing
@@ -112,8 +128,9 @@ ContentScaling.ScaleCreatureHealing = 1
 #
 #    ContentScaling.RaidSizeCap
 #        Description: Groups with more members than this cannot enter a raid instance. GMs are not
-#                     checked. Set the core option Instance.IgnoreRaid = 1 as well, so a normal
-#                     5-player party can enter raids without converting to a raid group.
+#                     checked. Offline members count too (the whole group roster is counted).
+#                     Set the core option Instance.IgnoreRaid = 1 as well, so a normal 5-player party
+#                     can enter raids without converting to a raid group.
 #        Default:     5
 #                     0 - (Disabled, stock 10/25/40 caps)
 
@@ -168,7 +185,8 @@ ContentScaling.Reset.Announce = 1
 #        Description: An instance with players inside at the reset tick is not reset then. It resets
 #                     as soon as it is empty, or after this many minutes at most (players are moved
 #                     out at that point). 0 = no grace: players are moved out at the tick, like a
-#                     core global reset.
+#                     core global reset. GMs inside do not delay the reset. Must be below the reset
+#                     interval (clamped with a warning).
 #        Default:     60
 
 ContentScaling.Reset.GraceMinutes = 60
@@ -176,7 +194,8 @@ ContentScaling.Reset.GraceMinutes = 60
 #
 #    ContentScaling.Reset.GraceWarningMinutes
 #        Description: Minutes before the grace deadline at which players still inside get the
-#                     client's "instance will reset" warning.
+#                     client's "instance will reset" warning. Must not exceed GraceMinutes (clamped
+#                     with a warning).
 #        Default:     10
 
 ContentScaling.Reset.GraceWarningMinutes = 10
@@ -190,14 +209,19 @@ ContentScaling.Reset.GraceWarningMinutes = 10
 ContentScaling.Reset.DisableManualReset = 1
 
 #
-#    ContentScaling.Reset.BindNormalDungeons
-#        Description: Killing a boss in a normal 5-man binds the group to that instance, as the core
-#                     already does for heroic dungeons and raids. Without it, a group can get a fresh
-#                     normal instance by changing group members, which bypasses the timed reset.
+#    ContentScaling.Reset.BindOnFirstKill
+#        Description: The first creature killed by the player side in a dungeon or raid binds everyone
+#                     inside permanently (the core binds only on heroic/raid boss kills). Later kills
+#                     also bind players who entered since. Without it, a group can get a fresh
+#                     instance before the first boss by changing difficulty or group members, which
+#                     bypasses the timed reset.
+#                     Side effect: a permanent bind to a normal 5-man is not shown as an LFG lock, so a
+#                     player bound to one copy can be matched by the dungeon finder into another copy
+#                     of the same dungeon and then fail to enter it until the next global reset.
 #        Default:     1 - (Enabled)
 #                     0 - (Disabled)
 
-ContentScaling.Reset.BindNormalDungeons = 1
+ContentScaling.Reset.BindOnFirstKill = 1
 
 #
 #    ContentScaling.Reset.WorldStateId

@@ -24,6 +24,7 @@
  *    core runs on spawn (UpdateEntry) and on every respawn. The base health stat modifier is scaled
  *    too, so later UpdateMaxHealth() recalculations, evade (SetFullHealth) and respawn keep the scaled
  *    value. SelectLevel always restarts from the template, so the factor never compounds.
+ *    NPC-summoned guardians are re-scaled once in OnCreatureAddWorld (Guardian::InitStats resets health).
  * 2. Damage: UnitScript damage hooks (melee, direct spell, periodic). A creature's spell damage comes
  *    from fixed spell base points, not from its base weapon damage, so a hook is the only single place
  *    that scales both melee and spells consistently.
@@ -35,7 +36,8 @@
  *    core's own calls (InstanceMap::Reset(INSTANCE_RESET_GLOBAL) + InstanceSaveMgr::UnbindAllFor),
  *    the same pair Player::ResetInstances uses. An instance with players inside skips the tick and
  *    resets once empty, at most GraceMinutes later. Manual reset (CMSG_RESET_INSTANCES) is refused,
- *    and normal 5-man boss kills bind permanently so group join/leave cannot reset them either.
+ *    and the first kill in an instance binds everyone inside permanently, so neither a difficulty
+ *    change nor group join/leave can give a fresh copy before the timer.
  */
 
 #include "AllCreatureScript.h"
@@ -43,6 +45,7 @@
 #include "Config.h"
 #include "Creature.h"
 #include "DBCStores.h"
+#include "DataMap.h"
 #include "DatabaseEnv.h"
 #include "GameTime.h"
 #include "Group.h"
@@ -116,6 +119,9 @@ namespace
 
     constexpr uint8 ANY_DIFFICULTY = 0xFF;
     constexpr uint32 UPDATE_INTERVAL_MS = 1000;
+    constexpr float MAX_MULTIPLIER = 10.0f;
+    constexpr time_t EVICT_RETRY_SECONDS = 30;
+    constexpr char const* SCALED_HEALTH_KEY = "mod_content_scaling.health";
 
     struct ContentScalingConfig
     {
@@ -123,6 +129,7 @@ namespace
         std::array<Scale, MAX_SCALE_CATEGORY> Categories = { };
         std::unordered_map<uint32, Scale> MapOverrides;     // MakeOverrideKey(mapId, difficulty) -> scale
         std::unordered_set<uint32> ExcludedEntries;
+        std::unordered_set<uint32> NeverScaleSpells;
         bool ScaleCreatureHealing = true;
 
         uint32 RaidSizeCap = 5;
@@ -135,7 +142,7 @@ namespace
         uint32 ResetGraceWarning = 10 * MINUTE;
         bool ResetAnnounce = true;
         bool DisableManualReset = true;
-        bool BindNormalDungeons = true;
+        bool BindOnFirstKill = true;
         uint32 ResetWorldStateId = 100001;
     };
 
@@ -144,6 +151,23 @@ namespace
     constexpr uint32 MakeOverrideKey(uint32 mapId, uint8 difficulty)
     {
         return (mapId << 8) | difficulty;
+    }
+
+    // Health must be > 0 and damage >= 0 (false otherwise); values above MAX_MULTIPLIER are clamped.
+    bool ValidateScale(Scale& scale, std::string_view name)
+    {
+        if (!(scale.Health > 0.0f) || !(scale.Melee >= 0.0f) || !(scale.Spell >= 0.0f))
+            return false;
+
+        if (scale.Health > MAX_MULTIPLIER || scale.Melee > MAX_MULTIPLIER || scale.Spell > MAX_MULTIPLIER)
+        {
+            LOG_WARN("module", "mod-content-scaling: multipliers for {} above {} are clamped", name, MAX_MULTIPLIER);
+            scale.Health = std::min(scale.Health, MAX_MULTIPLIER);
+            scale.Melee = std::min(scale.Melee, MAX_MULTIPLIER);
+            scale.Spell = std::min(scale.Spell, MAX_MULTIPLIER);
+        }
+
+        return true;
     }
 
     // "mapId:difficulty:health:melee:spell" entries, comma separated; difficulty "*" = all.
@@ -166,28 +190,32 @@ namespace
             Optional<float> health = Acore::StringTo<float>(fields[2]);
             Optional<float> melee = Acore::StringTo<float>(fields[3]);
             Optional<float> spell = Acore::StringTo<float>(fields[4]);
+            Scale scale;
+            if (health && melee && spell)
+                scale = { *health, *melee, *spell };
+
             if (!mapId || !difficulty || !health || !melee || !spell
-                || *health <= 0.0f || *melee < 0.0f || *spell < 0.0f)
+                || !ValidateScale(scale, Acore::StringFormat("ContentScaling.MapOverrides entry '{}'", entry)))
             {
                 LOG_ERROR("module", "mod-content-scaling: invalid ContentScaling.MapOverrides entry '{}'", entry);
                 continue;
             }
 
-            sCfg.MapOverrides[MakeOverrideKey(*mapId, *difficulty)] = { *health, *melee, *spell };
+            sCfg.MapOverrides[MakeOverrideKey(*mapId, *difficulty)] = scale;
         }
     }
 
-    void ParseExcludedEntries(std::string entries)
+    void ParseIdList(std::string ids, std::unordered_set<uint32>& out, char const* option)
     {
-        sCfg.ExcludedEntries.clear();
-        std::erase(entries, ' ');
+        out.clear();
+        std::erase(ids, ' ');
 
-        for (std::string_view token : Acore::Tokenize(entries, ',', false))
+        for (std::string_view token : Acore::Tokenize(ids, ',', false))
         {
-            if (Optional<uint32> entry = Acore::StringTo<uint32>(token))
-                sCfg.ExcludedEntries.insert(*entry);
+            if (Optional<uint32> id = Acore::StringTo<uint32>(token))
+                out.insert(*id);
             else
-                LOG_ERROR("module", "mod-content-scaling: invalid ContentScaling.ExcludeEntries value '{}'", token);
+                LOG_ERROR("module", "mod-content-scaling: invalid {} value '{}'", option, token);
         }
     }
 
@@ -229,7 +257,7 @@ namespace
             scale.Spell = sConfigMgr->GetOption<float>(
                 Acore::StringFormat("ContentScaling.{}.SpellDamage", def.Key), def.Default.Spell);
 
-            if (scale.Health <= 0.0f || scale.Melee < 0.0f || scale.Spell < 0.0f)
+            if (!ValidateScale(scale, Acore::StringFormat("ContentScaling.{}", def.Key)))
             {
                 LOG_ERROR("module", "mod-content-scaling: invalid multipliers for ContentScaling.{}, using defaults",
                     def.Key);
@@ -238,7 +266,10 @@ namespace
         }
 
         ParseMapOverrides(sConfigMgr->GetOption<std::string>("ContentScaling.MapOverrides", ""));
-        ParseExcludedEntries(sConfigMgr->GetOption<std::string>("ContentScaling.ExcludeEntries", ""));
+        ParseIdList(sConfigMgr->GetOption<std::string>("ContentScaling.ExcludeEntries", "27692,27755,27756,30161"),
+            sCfg.ExcludedEntries, "ContentScaling.ExcludeEntries");
+        ParseIdList(sConfigMgr->GetOption<std::string>("ContentScaling.NeverScaleSpells", ""),
+            sCfg.NeverScaleSpells, "ContentScaling.NeverScaleSpells");
         sCfg.ScaleCreatureHealing = sConfigMgr->GetOption<bool>("ContentScaling.ScaleCreatureHealing", true);
 
         sCfg.RaidSizeCap = sConfigMgr->GetOption<uint32>("ContentScaling.RaidSizeCap", 5);
@@ -252,9 +283,23 @@ namespace
         ParseWarnings(sConfigMgr->GetOption<std::string>("ContentScaling.Reset.WarningMinutes", "15,5,1"));
         sCfg.ResetGrace = sConfigMgr->GetOption<uint32>("ContentScaling.Reset.GraceMinutes", 60) * MINUTE;
         sCfg.ResetGraceWarning = sConfigMgr->GetOption<uint32>("ContentScaling.Reset.GraceWarningMinutes", 10) * MINUTE;
+        if (sCfg.ResetGrace >= sCfg.ResetInterval)
+        {
+            LOG_WARN("module", "mod-content-scaling: ContentScaling.Reset.GraceMinutes ({}) must be below the reset "
+                "interval ({} min), using {}", sCfg.ResetGrace / MINUTE, sCfg.ResetInterval / MINUTE,
+                sCfg.ResetInterval / MINUTE - 1);
+            sCfg.ResetGrace = sCfg.ResetInterval - MINUTE;
+        }
+        if (sCfg.ResetGraceWarning > sCfg.ResetGrace)
+        {
+            LOG_WARN("module", "mod-content-scaling: ContentScaling.Reset.GraceWarningMinutes ({}) must not exceed "
+                "GraceMinutes ({}), using {}", sCfg.ResetGraceWarning / MINUTE, sCfg.ResetGrace / MINUTE,
+                sCfg.ResetGrace / MINUTE);
+            sCfg.ResetGraceWarning = sCfg.ResetGrace;
+        }
         sCfg.ResetAnnounce = sConfigMgr->GetOption<bool>("ContentScaling.Reset.Announce", true);
         sCfg.DisableManualReset = sConfigMgr->GetOption<bool>("ContentScaling.Reset.DisableManualReset", true);
-        sCfg.BindNormalDungeons = sConfigMgr->GetOption<bool>("ContentScaling.Reset.BindNormalDungeons", true);
+        sCfg.BindOnFirstKill = sConfigMgr->GetOption<bool>("ContentScaling.Reset.BindOnFirstKill", true);
         sCfg.ResetWorldStateId = sConfigMgr->GetOption<uint32>("ContentScaling.Reset.WorldStateId", 100001);
     }
 
@@ -313,9 +358,16 @@ namespace
                 | UNIT_MASK_TOTEM | UNIT_MASK_PUPPET | UNIT_MASK_CONTROLLABLE_GUARDIAN))
                 return false;
 
-        // Player-ridden vehicles (Ulduar siege engines, Oculus drakes, ...) keep stock health.
-        if (creature->IsVehicle() && creature->HasNpcFlag(UNIT_NPC_FLAG_SPELLCLICK))
-            return false;
+        // Player-ridden vehicles keep stock health: spell-click ones (Ulduar siege engines, ...) and ones a
+        // player summons directly (Oculus / Eye of Eternity drakes have no spell click).
+        if (creature->IsVehicle())
+        {
+            if (creature->HasNpcFlag(UNIT_NPC_FLAG_SPELLCLICK))
+                return false;
+            if (TempSummon const* summon = creature->ToTempSummon())
+                if (summon->GetSummonerGUID().IsPlayer())
+                    return false;
+        }
 
         return !sCfg.ExcludedEntries.contains(creature->GetEntry())
             && !sCfg.ExcludedEntries.contains(creature->GetOriginalEntry());
@@ -353,13 +405,67 @@ namespace
         return 1.0f;
     }
 
+    // Spell of a player-side DoT whose caster is gone (despawned NPC, trap): the map decides the scale.
+    float GetCasterlessPeriodicMultiplier(Unit const* target)
+    {
+        if (!target || !target->IsControlledByPlayer())
+            return 1.0f;
+
+        Scale const* scale = GetScale(target->FindMap());
+        return scale ? scale->Spell : 1.0f;
+    }
+
+    // Damage the core already derived from the target's (possibly scaled) max health, or listed spells.
+    bool IsUnscaledDamageSpell(SpellInfo const* spellInfo)
+    {
+        return spellInfo && (sCfg.NeverScaleSpells.contains(spellInfo->Id)
+            || spellInfo->HasAura(SPELL_AURA_PERIODIC_DAMAGE_PERCENT));
+    }
+
+    // Heals the core derives from max health, or from leech damage that was already scaled.
+    bool IsUnscaledHealSpell(SpellInfo const* spellInfo)
+    {
+        return spellInfo && (sCfg.NeverScaleSpells.contains(spellInfo->Id)
+            || spellInfo->HasEffect(SPELL_EFFECT_HEAL_PCT)
+            || spellInfo->HasEffect(SPELL_EFFECT_HEAL_MAX_HEALTH)
+            || spellInfo->HasEffect(SPELL_EFFECT_HEALTH_LEECH)
+            || spellInfo->HasAura(SPELL_AURA_OBS_MOD_HEALTH)
+            || spellInfo->HasAura(SPELL_AURA_PERIODIC_LEECH));
+    }
+
     template<typename T>
     void ApplyMultiplier(T& amount, float multiplier)
     {
         if (multiplier == 1.0f || !(amount > 0))
             return;
 
+        if (multiplier <= 0.0f)
+        {
+            amount = 0;
+            return;
+        }
+
         amount = std::max<T>(1, T(float(amount) * multiplier + 0.5f));
+    }
+
+    // Create health the module last set on a guardian, to detect a later overwrite by the core.
+    struct ScaledHealth : public DataMap::Base
+    {
+        uint32 Value = 0;
+    };
+
+    // Scales create health, its base stat modifier, max and current health from the current create health.
+    void ApplyHealthScale(Creature* creature, float multiplier)
+    {
+        uint32 health = std::max<uint32>(1, uint32(float(creature->GetCreateHealth()) * multiplier + 0.5f));
+        creature->SetCreateHealth(health);
+        creature->SetStatFlatModifier(UNIT_MOD_HEALTH, BASE_VALUE, float(health));
+        creature->SetMaxHealth(health);
+        creature->SetHealth(health);
+        creature->ResetPlayerDamageReq();
+
+        if (creature->HasUnitTypeMask(UNIT_MASK_GUARDIAN))
+            creature->CustomData.GetDefault<ScaledHealth>(SCALED_HEALTH_KEY)->Value = health;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -378,6 +484,8 @@ namespace
     {
         // InstanceSaveMgr keeps every save in memory but has no public iterator; the `instance` table is
         // the same set (rows are written on save creation and removed on save deletion).
+        // Raw query on purpose: CharacterDatabase has no prepared "all instance ids" statement and a module
+        // cannot add one without a core change. It runs once per reset tick on the world thread.
         std::vector<uint32> instanceIds;
         if (QueryResult result = CharacterDatabase.Query("SELECT id FROM instance"))
         {
@@ -390,24 +498,27 @@ namespace
         return instanceIds;
     }
 
-    // Loaded instance map of a save when players are inside, else nullptr.
-    InstanceMap* FindOccupiedMap(InstanceSave const* save)
+    // Loaded instance map when non-GM players are inside, else nullptr. GMs never delay a reset.
+    InstanceMap* FindOccupiedMap(uint32 mapId, uint32 instanceId)
     {
-        Map* map = sMapMgr->FindMap(save->GetMapId(), save->GetInstanceId());
-        return map && map->HavePlayers() ? map->ToInstanceMap() : nullptr;
+        Map* map = sMapMgr->FindMap(mapId, instanceId);
+        return map && map->GetPlayersCountExceptGMs() ? map->ToInstanceMap() : nullptr;
     }
 
     // Same calls as Player::ResetInstances: discard the map (players are moved out), drop its saved
     // data, remove every bind. UnbindAllFor may delete the save: it must not be used afterwards.
-    void ResetInstance(InstanceSave* save)
+    // Returns false when players are still inside (their teleport out is processed later).
+    bool ResetInstance(InstanceSave* save)
     {
+        bool empty = true;
         uint32 instanceId = save->GetInstanceId();
         if (Map* map = sMapMgr->FindMap(save->GetMapId(), instanceId))
             if (InstanceMap* instanceMap = map->ToInstanceMap())
-                instanceMap->Reset(INSTANCE_RESET_GLOBAL);
+                empty = instanceMap->Reset(INSTANCE_RESET_GLOBAL);
 
         sInstanceSaveMgr->DeleteInstanceSavedData(instanceId);
         sInstanceSaveMgr->UnbindAllFor(save);
+        return empty;
     }
 
     // Refresh the raid-info panel, as InstanceSaveMgr::Update() does after a core global reset.
@@ -492,9 +603,21 @@ namespace
     private:
         struct PendingReset
         {
+            uint32 MapId = 0;
             time_t Deadline = 0;
             bool Warned = false;
+            bool Evicting = false;      // reset done, players still being moved out
+            time_t NextRetry = 0;
         };
+
+        // After a reset with players still inside: keep tracking the map until they are out.
+        void TrackEviction(uint32 instanceId, uint32 mapId, time_t now)
+        {
+            PendingReset& pending = _pending[instanceId];
+            pending.MapId = mapId;
+            pending.Evicting = true;
+            pending.NextRetry = now + EVICT_RETRY_SECONDS;
+        }
 
         // Global tick: empty instances reset now; occupied ones wait for empty or the grace deadline.
         void Tick(time_t now)
@@ -507,16 +630,18 @@ namespace
                 if (!save)
                     continue;
 
-                if (sCfg.ResetGrace && FindOccupiedMap(save))
+                uint32 mapId = save->GetMapId();
+                if (sCfg.ResetGrace && FindOccupiedMap(mapId, instanceId))
                 {
                     // Keep an earlier deadline if the instance was still pending from the previous tick.
-                    _pending.try_emplace(instanceId, PendingReset{ now + time_t(sCfg.ResetGrace), false });
+                    _pending.try_emplace(instanceId, PendingReset{ mapId, now + time_t(sCfg.ResetGrace) });
                     ++deferredCount;
                     continue;
                 }
 
                 _pending.erase(instanceId);
-                ResetInstance(save);
+                if (!ResetInstance(save))
+                    TrackEviction(instanceId, mapId, now);
                 ++resetCount;
             }
 
@@ -530,20 +655,50 @@ namespace
             bool anyReset = false;
             for (auto itr = _pending.begin(); itr != _pending.end();)
             {
-                InstanceSave* save = sInstanceSaveMgr->GetInstanceSave(itr->first);
+                uint32 instanceId = itr->first;
+                PendingReset& pending = itr->second;
+                InstanceMap* occupiedMap = FindOccupiedMap(pending.MapId, instanceId);
+
+                // Already reset: the save is gone, the discarded map waits for its players to leave. Repeat
+                // the teleport out now and then in case it failed (RepopAtGraveyard is deferred).
+                if (pending.Evicting)
+                {
+                    if (!occupiedMap)
+                    {
+                        itr = _pending.erase(itr);
+                        continue;
+                    }
+
+                    if (now >= pending.NextRetry)
+                    {
+                        LOG_WARN("module", "mod-content-scaling: players still inside reset instance {} (map {}), "
+                            "moving them out again", instanceId, pending.MapId);
+                        occupiedMap->Reset(INSTANCE_RESET_GLOBAL);
+                        pending.NextRetry = now + EVICT_RETRY_SECONDS;
+                    }
+
+                    ++itr;
+                    continue;
+                }
+
+                InstanceSave* save = sInstanceSaveMgr->GetInstanceSave(instanceId);
                 if (!save)
                 {
                     itr = _pending.erase(itr);
                     continue;
                 }
 
-                PendingReset& pending = itr->second;
-                InstanceMap* occupiedMap = FindOccupiedMap(save);
                 if (!occupiedMap || now >= pending.Deadline)
                 {
-                    ResetInstance(save);
                     anyReset = true;
-                    itr = _pending.erase(itr);
+                    if (ResetInstance(save))
+                        itr = _pending.erase(itr);
+                    else
+                    {
+                        pending.Evicting = true;
+                        pending.NextRetry = now + EVICT_RETRY_SECONDS;
+                        ++itr;
+                    }
                     continue;
                 }
 
@@ -630,12 +785,26 @@ public:
         if (!scale || scale->Health == 1.0f)
             return;
 
-        uint32 health = std::max<uint32>(1, uint32(float(creature->GetCreateHealth()) * scale->Health + 0.5f));
-        creature->SetCreateHealth(health);
-        creature->SetStatFlatModifier(UNIT_MOD_HEALTH, BASE_VALUE, float(health));
-        creature->SetMaxHealth(health);
-        creature->SetHealth(health);
-        creature->ResetPlayerDamageReq();
+        ApplyHealthScale(creature, scale->Health);
+    }
+
+    // NPC-summoned guardians: Guardian::InitStats -> InitStatsForLevel runs after SelectLevel and sets
+    // create health again from pet/creature stats. Re-scale once, only if the value is no longer the one
+    // the module set (an owner-less guardian skips InitStatsForLevel and keeps its scaled health).
+    void OnCreatureAddWorld(Creature* creature) override
+    {
+        if (!creature->HasUnitTypeMask(UNIT_MASK_GUARDIAN))
+            return;
+
+        Scale const* scale = GetCreatureScale(creature);
+        if (!scale || scale->Health == 1.0f)
+            return;
+
+        ScaledHealth const* scaled = creature->CustomData.Get<ScaledHealth>(SCALED_HEALTH_KEY);
+        if (scaled && scaled->Value == creature->GetCreateHealth())
+            return;
+
+        ApplyHealthScale(creature, scale->Health);
     }
 };
 
@@ -655,8 +824,11 @@ public:
         ApplyMultiplier(damage, GetDamageMultiplier(target, attacker, true));
     }
 
-    void ModifySpellDamageTaken(Unit* target, Unit* attacker, int32& damage, SpellInfo const* /*spellInfo*/) override
+    void ModifySpellDamageTaken(Unit* target, Unit* attacker, int32& damage, SpellInfo const* spellInfo) override
     {
+        if (IsUnscaledDamageSpell(spellInfo))
+            return;
+
         ApplyMultiplier(damage, GetDamageMultiplier(target, attacker, false));
     }
 
@@ -664,17 +836,21 @@ public:
         SpellInfo const* spellInfo) override
     {
         // The core also passes periodic heals through this hook; heals are handled in ModifyHealReceived.
-        if (spellInfo && spellInfo->IsPositive())
+        // Percent-of-max-health ticks are computed from the target's own pool before this hook.
+        if (!sCfg.Enable || (spellInfo && spellInfo->IsPositive()) || IsUnscaledDamageSpell(spellInfo))
             return;
 
-        ApplyMultiplier(damage, GetDamageMultiplier(target, attacker, false));
+        float multiplier = attacker ? GetDamageMultiplier(target, attacker, false)
+            : GetCasterlessPeriodicMultiplier(target);
+        ApplyMultiplier(damage, multiplier);
     }
 
     // NPC heals on scaled NPCs shrink with their health pool. The condition is symmetric on purpose:
     // Unit::HealBySpell passes (healer, target) in swapped order compared with the aura tick call.
-    void ModifyHealReceived(Unit* target, Unit* healer, uint32& heal, SpellInfo const* /*spellInfo*/) override
+    // Percent heals and leech heals are already relative to scaled values.
+    void ModifyHealReceived(Unit* target, Unit* healer, uint32& heal, SpellInfo const* spellInfo) override
     {
-        if (!sCfg.ScaleCreatureHealing)
+        if (!sCfg.ScaleCreatureHealing || IsUnscaledHealSpell(spellInfo))
             return;
 
         Scale const* scale = GetCreatureScale(target);
@@ -682,28 +858,50 @@ public:
             ApplyMultiplier(heal, scale->Health);
     }
 
-    // Normal 5-man boss kills bind the group permanently (the core does this only for heroic/raid), so
-    // the instance cannot be reset by group changes and only the global timer frees it.
+    // The first player-side kill in any dungeon or raid binds everyone inside permanently (the core does
+    // this only on heroic/raid boss kills). A permanent bind sets InstanceSave::CanReset() to false, which
+    // blocks the difficulty-change reset, and group join/leave only drops temporary binds, so only the
+    // global timer frees the instance. Later kills re-bind anyone who entered unbound since.
     void OnUnitDeath(Unit* unit, Unit* killer) override
     {
-        if (!sCfg.ResetEnable || !sCfg.BindNormalDungeons || !killer)
+        if (!sCfg.ResetEnable || !sCfg.BindOnFirstKill || !killer)
             return;
 
         Creature* creature = unit->ToCreature();
-        if (!creature || !creature->GetInstanceId())
-            return;
-
-        Map* map = creature->GetMap();
-        if (!map->IsNonRaidDungeon() || map->IsHeroic())
-            return;
-
-        if (!creature->HasFlagsExtra(CREATURE_FLAG_EXTRA_INSTANCE_BIND) && !creature->IsDungeonBoss())
+        if (!creature || !creature->GetInstanceId() || creature->IsControlledByPlayer())
             return;
 
         if (!killer->GetCharmerOrOwnerPlayerOrPlayerItself())
             return;
 
-        if (InstanceMap* instanceMap = map->ToInstanceMap())
+        InstanceMap* instanceMap = creature->GetMap()->ToInstanceMap();
+        if (!instanceMap || !instanceMap->IsDungeon())
+            return;
+
+        InstanceSave* save = sInstanceSaveMgr->GetInstanceSave(instanceMap->GetInstanceId());
+        if (!save)
+            return;
+
+        bool allBound = !save->CanReset();
+        if (allBound)
+        {
+            for (auto const& ref : instanceMap->GetPlayers())
+            {
+                Player* player = ref.GetSource();
+                if (!player || player->IsGameMaster())
+                    continue;
+
+                InstancePlayerBind const* bind = sInstanceSaveMgr->PlayerGetBoundInstance(player->GetGUID(),
+                    save->GetMapId(), save->GetDifficulty());
+                if (!bind || !bind->perm)
+                {
+                    allBound = false;
+                    break;
+                }
+            }
+        }
+
+        if (!allBound)
             instanceMap->PermBindAllPlayers();
     }
 };

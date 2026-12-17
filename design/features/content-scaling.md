@@ -63,21 +63,32 @@ How it works, hook by hook: `modules/mod-content-scaling/README.md`.
   every respawn). The module multiplies create health, the `UNIT_MOD_HEALTH` base value, max health and
   current health. Creatures spawn at full scaled health, and evade and respawn restore the scaled
   value. The core recomputes from the template each time, so the factor never compounds.
-  `OnCreatureAddWorld` was not used: it does not fire on respawn. `OnAllCreatureUpdate` was not used: it
-  fires every tick.
+  `OnCreatureAddWorld` was not used for this: it does not fire on respawn. `OnAllCreatureUpdate` was not
+  used: it fires every tick. Exception: NPC-summoned guardians, whose `Guardian::InitStats` →
+  `InitStatsForLevel` runs after `SelectLevel` and resets create health. They are re-scaled once in
+  `OnCreatureAddWorld`, only when create health is no longer the value the module set (kept in the
+  creature's `CustomData`), so the factor never compounds.
 - **Damage:** UnitScript hooks `ModifyMeleeDamage`, `ModifySpellDamageTaken` and
   `ModifyPeriodicDamageAurasTick`. Creature spells use fixed spell base points, so scaling base weapon
   damage at spawn would only cover melee. NPC → player side uses the melee or spell multiplier.
   NPC → NPC (escorts, Medivh's shield, NPC heals) uses the health multiplier, so those fights keep stock
-  proportions.
+  proportions. A DoT whose NPC caster has despawned (no attacker) on a player-side target uses the
+  map's spell multiplier.
+- **Percent effects are never multiplied.** The core turns percent-of-max-health damage and heals into
+  absolute numbers from the target's own (already scaled) pool before the hooks run, so multiplying
+  them again would scale twice. Detected from the spell's effects: periodic percent damage, percent
+  heals (`HEAL_PCT`, `HEAL_MAX_HEALTH`, `OBS_MOD_HEALTH`) and leech heals (the leech damage is already
+  scaled). Scripted percent spells go in `ContentScaling.NeverScaleSpells`. Multipliers are limited to
+  health (0, 10] and damage [0, 10]; damage 0 deals no damage.
 - **Category:** from `Map.dbc` (dungeon or raid, normal or heroic) plus `MapDifficulty.dbc` max players.
   Classic 40-man and 20-man raids use difficulty 0, so the max-player count is what tells them apart from
   10-man raids. Per-map overrides: `ContentScaling.MapOverrides = "map:diff|*:hp:melee:spell,..."`.
   - This covers the "one factor per map" part of the recommendation below.
   - **Per-mob-tier factors are not built yet.** They wait for the mob-tier classification in
     [mob-tiers.md](mob-tiers.md).
-- **Excluded:** player pets, guardians, totems and minions; charmed units; player-ridden vehicles; and a
-  config list of entries.
+- **Excluded:** player pets, guardians, totems and minions; charmed units; player-ridden vehicles
+  (spell-click vehicles and vehicles a player summoned, such as the Oculus and Eye of Eternity drakes);
+  and a config list of entries, which lists those drakes by default.
 
 ### Starting numbers and the math
 Model: a stock encounter is tuned for a total group output, counted in "DPS equivalents". A DPS counts
@@ -155,13 +166,20 @@ All of these are **starting constants for playtest**. Change them in the conf, n
     `DeleteInstanceSavedData` and `UnbindAllFor`. The save list comes from the `instance` table.
   - **Occupied instances reset later,** following the decided grace rule: as soon as they are empty, or
     at tick + 60 minutes at most. Players still inside get the client's "instance will reset" warning
-    10 minutes before that deadline.
+    10 minutes before that deadline. GMs inside do not count. If players are still inside after the
+    reset, the module keeps tracking the map and repeats the teleport out every 30 seconds.
+  - The save list comes from a raw `SELECT id FROM instance`: `CharacterDatabase` has no prepared
+    statement for it and a module cannot add one without a core change.
   - **Missed resets:** the last reset time is stored in `worldstates` row 100001, so a reset that fell
     while the server was down runs at startup.
 - **Manual reset off:** the module drops `CMSG_RESET_INSTANCES`.
-- **No fresh instances through group changes:** a normal 5-man boss kill now binds the group
-  permanently, as the core already does for heroic and raid. Otherwise a solo player could get a fresh
-  normal instance by inviting someone and leaving the group.
+- **No fresh instances through difficulty or group changes:** before the first boss kill the core still
+  resets an instance on a difficulty change (`INSTANCE_RESET_CHANGE_DIFFICULTY`, needs
+  `InstanceSave::CanReset()`) and drops temporary binds on group join/leave. The **first player-side
+  kill of any creature** in a dungeon or raid now binds everyone inside permanently
+  (`PermBindAllPlayers`), which also sets `CanReset()` to false. Later kills bind anyone who entered
+  since. Binding on entry was rejected: a player who zones into the wrong copy or difficulty would be
+  locked out of it for up to 4 hours.
 
 ### What remains
 - Build and playtest. Tune the multipliers per category, then add per-map overrides for outliers.
@@ -174,6 +192,13 @@ All of these are **starting constants for playtest**. Change them in the conf, n
   heroic and raid), not the 4-hour cycle.
 - A wipe during the grace window counts as empty: once everyone releases, the instance resets before
   they run back. A minimum-empty delay would fix it if playtests complain.
+- **Extended raid lockouts are wiped** by the 4-hour reset (`UnbindAllFor` removes extended binds too).
+- **First boot with the module resets every existing lockout** (the stored last-reset time starts at 0,
+  so the startup catch-up reset covers all instances).
+- **Normal-mode permanent binds affect the dungeon finder:** LFG does not treat a normal 5-man bind as a
+  lock, so a bound player can be matched into another copy of the same dungeon and then cannot enter it
+  until the next global reset.
+- **The raid cap counts offline members** (`Group::GetMembersCount()` is the whole roster).
 - Server config: add `Instance.IgnoreRaid = 1` to `design/server-config.md`.
 
 ## Data / loot 🟢

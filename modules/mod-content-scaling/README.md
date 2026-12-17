@@ -31,8 +31,8 @@ same amount.
 3. **Global timed reset.** Every 4 hours (00:00, 04:00, ... UTC) every dungeon and raid instance is
    reset. Players get warnings at 15, 5 and 1 minutes. An instance with players inside skips the tick
    and resets once it is empty, at most 60 minutes later, with a 10-minute warning before that
-   deadline. The client's "Reset all instances" button is refused. Normal 5-man boss kills bind the
-   group, as heroic dungeons and raids already do, so changing group members cannot give a fresh
+   deadline. The client's "Reset all instances" button is refused. The first kill in any instance
+   binds everyone inside permanently, so changing difficulty or group members cannot give a fresh
    instance either.
 
 ## How it works
@@ -40,11 +40,13 @@ same amount.
 | Part | Hook | Notes |
 |---|---|---|
 | Health | `AllCreatureScript::OnCreatureSelectLevel` | Fires at the end of `Creature::SelectLevel()`, which the core runs on spawn and on every respawn, right after it sets health from the template. The module scales create health, the `UNIT_MOD_HEALTH` base value, max health and current health. Evade (`SetFullHealth`), respawn and later stat recalculations keep the scaled value, and the factor never compounds. |
-| Damage | `UnitScript::ModifyMeleeDamage`, `ModifySpellDamageTaken`, `ModifyPeriodicDamageAurasTick` | Creature spells use fixed spell base points, not the creature's weapon damage, so scaling base damage at spawn would miss spells. The hooks cover melee, direct spells and DoTs in one place. |
+| Guardian health | `AllCreatureScript::OnCreatureAddWorld` | NPC-summoned guardians: `Guardian::InitStats` → `InitStatsForLevel` runs after `SelectLevel` and sets create health again. The module re-scales once when the guardian enters the world, but only if create health differs from the value it last set (stored in the creature's `CustomData`), so it never compounds. |
+| Damage | `UnitScript::ModifyMeleeDamage`, `ModifySpellDamageTaken`, `ModifyPeriodicDamageAurasTick` | Creature spells use fixed spell base points, not the creature's weapon damage, so scaling base damage at spawn would miss spells. The hooks cover melee, direct spells and DoTs in one place. A DoT whose caster has despawned (no attacker) on a player-side target uses the map's spell multiplier. |
 | NPC heals | `UnitScript::ModifyHealReceived` | Heals from a scaled NPC to a scaled NPC use the health multiplier. |
+| Percent effects | all damage / heal hooks | Not multiplied: the core computes them from the target's max health (already scaled for NPCs) before the hooks, so the multiplier would apply twice. Detected from the spell's effects: `SPELL_AURA_PERIODIC_DAMAGE_PERCENT` (damage); `SPELL_EFFECT_HEAL_PCT`, `SPELL_EFFECT_HEAL_MAX_HEALTH`, `SPELL_AURA_OBS_MOD_HEALTH` and the heal part of `SPELL_EFFECT_HEALTH_LEECH` / `SPELL_AURA_PERIODIC_LEECH` (heals; the leech damage is already scaled). Scripted percent spells go in `ContentScaling.NeverScaleSpells`. |
 | Raid cap | `PlayerScript::OnPlayerCanEnterMap` | Called by `MapMgr::PlayerCannotEnter` before the instance is created or entered. |
 | Manual reset off | `ServerScript::CanPacketReceive` | Drops `CMSG_RESET_INSTANCES`. |
-| Normal-mode binds | `UnitScript::OnUnitDeath` | Calls `InstanceMap::PermBindAllPlayers()` for boss kills (`CREATURE_FLAG_EXTRA_INSTANCE_BIND` or dungeon boss) in normal 5-mans. |
+| First-kill binds | `UnitScript::OnUnitDeath` | On a player-side kill in a dungeon or raid, calls `InstanceMap::PermBindAllPlayers()` unless the save is already non-resettable and every non-GM player inside is permanently bound. See "Closing early resets" below. |
 | Timed reset | `WorldScript::OnStartup` / `OnUpdate` | See below. |
 
 ### Who is scaled
@@ -56,8 +58,9 @@ Not scaled:
 
 - player pets, guardians, totems and minions
 - charmed or player-controlled units
-- player-ridden vehicles (vehicles with spell click)
-- entries listed in `ContentScaling.ExcludeEntries`
+- player-ridden vehicles: vehicles with spell click, and vehicles a player summoned (Oculus and Eye of
+  Eternity drakes have no spell click)
+- entries listed in `ContentScaling.ExcludeEntries` (default: the Oculus and Eye of Eternity drakes)
 
 Which multiplier applies to damage:
 
@@ -79,14 +82,36 @@ So the module runs its own wall-clock timer and resets with public core calls, t
 
 1. It reads all instance ids from the character DB `instance` table. `InstanceSaveMgr` holds the same
    saves in memory but has no public iterator.
-2. Instances with players inside are deferred: they reset as soon as they are empty, checked every
-   second, or at the grace deadline (`GraceMinutes`, 60). Players still inside get the client
-   warning `GraceWarningMinutes` (10) before the deadline.
+2. Instances with non-GM players inside are deferred: they reset as soon as they are empty, checked
+   every second, or at the grace deadline (`GraceMinutes`, 60). Players still inside get the client
+   warning `GraceWarningMinutes` (10) before the deadline. GMs never delay a reset.
 3. To reset an instance, it calls `InstanceMap::Reset(INSTANCE_RESET_GLOBAL)` if the map is
    loaded. This moves the players out and discards the map when it unloads.
 4. It calls `InstanceSaveMgr::DeleteInstanceSavedData` and `InstanceSaveMgr::UnbindAllFor`. This
    removes every bind, perm and temporary, online and offline.
 5. It refreshes the raid-info panel of online players.
+6. If players are still inside the discarded map (the teleport out is processed later), the module
+   keeps tracking it and repeats the teleport every 30 seconds until it is empty.
+
+The instance list is read with a raw `SELECT id FROM instance` query: `CharacterDatabase` has no
+prepared statement for it, and a module cannot add one without a core change. It runs once per tick.
+
+### Closing early resets
+
+Before any boss dies, the core still lets a group reset an instance in two ways that the dropped
+`CMSG_RESET_INSTANCES` does not cover:
+
+- **Difficulty change** (`MiscHandler.cpp`, `INSTANCE_RESET_CHANGE_DIFFICULTY`) resets every save of
+  the old difficulty whose `InstanceSave::CanReset()` is true.
+- **Group join / leave** (`Group.cpp`, `PlayerMisc.cpp`, `INSTANCE_RESET_GROUP_JOIN` / `_LEAVE`) drops
+  every temporary bind.
+
+`ContentScaling.Reset.BindOnFirstKill` closes both: the first player-side kill in any dungeon or raid
+calls `InstanceMap::PermBindAllPlayers()`. A permanent bind sets `CanReset()` to false and is not
+dropped by group changes. Later kills bind anyone who entered unbound since; group members who join a
+started instance also get the core's 60-second bind prompt. Binding on entry was rejected: a player who
+zones into the wrong copy or difficulty by mistake would be locked out of it for up to 4 hours. Before
+the first kill there is nothing worth resetting.
 
 Before the tick, warnings go out as a server-wide message. With `GraceMinutes = 0`, players inside an
 instance also get `InstanceMap::SendResetWarnings`, the client's own "instance will reset in N
@@ -108,8 +133,19 @@ there. Required core setting: `Instance.IgnoreRaid = 1` (5-player parties enter 
 - **Scripted encounters that set health themselves** (shared-health bosses, scripts that call
   `SetMaxHealth`, encounters that compare health to fixed numbers) are not covered by the health
   multiplier. If one breaks, add its entry to `ContentScaling.ExcludeEntries` or add a map override.
-- **Percentage-of-max-health damage** from creatures (for example "deals 10% of max health") is also
-  multiplied by the spell multiplier.
+- **Percentage-of-max-health spells** are detected per spell, not per effect. A spell that mixes a
+  percent effect with a flat one (rare) is left unscaled for both. Scripted spells that compute a
+  percent themselves are not detected: list them in `ContentScaling.NeverScaleSpells`.
+- **Extended raid lockouts are wiped** by the 4-hour reset: `UnbindAllFor` removes extended binds too.
+- **First boot with the module resets every existing lockout.** The stored last-reset time starts at
+  0, so the startup catch-up reset runs once for all instances.
+- **Normal-mode permanent binds affect the dungeon finder.** LFG does not show a normal 5-man bind as
+  a lock, so a bound player can be matched into another copy of the same dungeon and then cannot enter
+  it until the next global reset.
+- **The raid cap counts offline members.** `Group::GetMembersCount()` counts the whole roster, so a
+  6-member group with one member offline is still refused.
+- **Instances created just before a tick** may not be in the `instance` table yet (rows are written
+  asynchronously) and then reset at the next tick.
 - **Mechanics** written for 10 or 25 players (tank swaps, split-raid phases, soaks) are not changed by
   numbers. They need per-encounter work.
 - **Client lockout timers**: the raid-info panel shows the core's reset time for a save (3 days for

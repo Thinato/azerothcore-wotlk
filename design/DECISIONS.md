@@ -214,3 +214,12 @@ Format: **date — area — decision.** *Why:* reasoning.
 - **2026-12-17 — Upgrade kits — kit counting —** Steps 3–4 need two kits of the same item entry; kits of
   different tiers are not mixed. Kit `SellPrice` = half the reagents' vendor value. *Why:* simple, and no
   vendor arbitrage from crafting kits.
+- **2026-12-17 — Content scaling — review fixes —** Percent-of-max-health damage/heals (periodic %
+  damage, HEAL_PCT, HEAL_MAX_HEALTH, OBS_MOD_HEALTH, leech heals) and `ContentScaling.NeverScaleSpells`
+  are never multiplied; the first player-side kill in any dungeon/raid perm-binds everyone inside
+  (`Reset.BindOnFirstKill`, replaces `BindNormalDungeons`); NPC guardians are re-scaled once on
+  add-to-world; player-summoned vehicles are unscaled. *Why:* the core already derives % amounts from
+  the scaled pool (double scaling); a perm bind sets `CanReset()` false and survives group changes, which
+  closes the difficulty-change and join/leave resets before the first boss, while binding on entry would
+  lock players out of mistaken copies for 4 h. Accepted side effect: normal-mode perm binds can make an
+  LFG match unenterable until the next global reset.

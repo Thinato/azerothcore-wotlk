@@ -250,8 +250,9 @@ Godly/Mythical steps need a **catalyst**, crafted by the same kit line from its 
 
 ### Eligibility
 - The item must already be **Masterful+** (step 4).
-- The item must be an **expansion-endgame item**: Classic catalysts → RequiredLevel 60 items (T5 band);
-  TBC → RequiredLevel 70 items with ItemLevel ≥ 100 (T7–T8); WotLK → RequiredLevel 80 items (T10–T11).
+- The item must be an **expansion-endgame item**: Classic catalysts → RequiredLevel 60 items (T5 band,
+  ItemLevel ≤ 92); TBC → RequiredLevel 70 items with ItemLevel 100–164 (T7–T8); WotLK → RequiredLevel 80
+  items (T10–T11). Northrend leveling gear (RequiredLevel 70–79 above ItemLevel 164) is not eligible.
   A later-expansion catalyst also works on an earlier item (wasteful, allowed).
 
 ### Catalyst recipes

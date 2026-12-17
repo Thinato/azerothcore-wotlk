@@ -28,20 +28,27 @@ deterministic — the cost is the (deliberately non-cheap) kit itself, not risk.
 ## Tier ladder
 Regular kits carry gear through the base tiers; the `+` suffix exposes the exact count.
 
-| Enhancements | Label | Source | Stat effect (draft) |
-|---|---|---|---|
-| 0 | (base) | — | none |
-| 1 | Superior | regular kit | +5% |
-| 2 | Superior+ | regular kit | +10% |
-| 3 | Masterful | regular kit | +16% |
-| 4 | Masterful+ | regular kit | +22% |
-| 5 | Godly | **rare materials** | +30% |
-| 6 | Godly+ | **rare materials** | +38% |
-| 7 | Mythical | **rare materials** | +48% |
-| 8 | Mythical+ | **rare materials** | +60% |
+| Enhancements | Label | Source | Stats | Weapon damage | Armor / block |
+|---|---|---|---|---|---|
+| 0 | (base) | — | none | none | none |
+| 1 | Superior | regular kit | +5% | +3% | +3% |
+| 2 | Superior+ | regular kit | +10% | +5% | +5% |
+| 3 | Masterful | regular kit | +16% | +8% | +8% |
+| 4 | Masterful+ | regular kit | +22% | +11% | +11% |
+| 5 | Godly | **rare materials** | +26% | +15% | +13% |
+| 6 | Godly+ | **rare materials** | +32% | +19% | +16% |
+| 7 | Mythical | **rare materials** | +40% | +24% | +20% |
+| 8 | Mythical+ | **rare materials** | +48% | +30% | +24% |
 
-Stat effect = **cumulative** bonus to the item's own stats (primary/secondary stats and armor; weapons
-also get the same % on weapon damage). Launch values, tune in playtest.
+All values are **cumulative** bonuses to the item's own values: stats (primary/secondary, incl. random
+property/suffix stats), weapon damage, armor and shield block value. Weapon damage and armor get about
+half the stat curve: damage multiplies every other offensive bonus, and armor must stay clear of the
+75% reduction cap. The top of the curve is flattened so Godly/Mythical is a chase, not a power spike.
+**Balance target:** solo heroic dungeons at **Masterful+**; Mythical+ must not make raids soloable.
+Launch values, tune in playtest (config `StepPercents`, `WeaponDamagePercents`, `ArmorPercents`).
+
+**PvP:** enhancements apply in PvP too. **Owner decision (for now)** — revisit if enhanced gear
+dominates battlegrounds/arenas.
 
 - **Superior / Masterful (+)** are reachable with regular profession upgrade kits.
 - **Godly / Mythical (+)** are a separate, harder track requiring **rare materials** (raid/dungeon mats,
@@ -97,23 +104,30 @@ Enhancing (like enchanting/gemming) does **not** change bind state — BoE stays
 Module `modules/mod-item-enhancements` (README there has the details).
 - **Applying:** a kit casts Blizzard test spell **47101** (4 s cast, any-item target, enchant 3288 has no
   effects, unused). The spell script checks the target, cancels the enchant and raises the step by one.
-  The client already knows this spell, so kits work without a client patch.
-- **Storage:** `characters.custom_item_enhancement` (item guid → step, last kit line/tier). Cached at
-  world init after deleting rows whose item no longer exists (a reused guid never inherits a step);
-  `Player::DestroyItem` deletes the row at once.
+  The client already knows this spell, so kits work without a client patch. **Spell 47101 and enchant
+  3288 are reserved for kits** — never reuse them for anything else.
+- **Storage:** `characters.custom_item_enhancement` (item guid → step, last kit line/tier, who applied
+  it — the GM for `.enhance set`). Cached at world init after deleting rows whose item no longer exists
+  (a reused guid never inherits a step). Every step change is committed in one transaction with the
+  owner's inventory and gold, so a crash can neither dupe kits nor lose a step. A destroyed item only
+  leaves the cache; its row goes with the startup sweep.
 - **Stats — why hooks, not an enchant slot:** a spare enchant slot (`PROP_ENCHANTMENT_SLOT_*`) would need
   one `SpellItemEnchantment` row per stat/amount, holds only 3 effects (items have up to 10 stats plus
   armor and damage), collides with random-property items that use those slots, and the client would
-  show it. Instead three `PlayerScript` hooks add the bonus while the core applies item mods:
-  `OnPlayerApplyItemModsBefore` (stats), `OnPlayerApplyWeaponDamage` (damage),
+  show it. Instead four `PlayerScript` hooks add the bonus while the core applies item mods:
+  `OnPlayerApplyItemModsBefore` (stats), `OnPlayerApplyEnchantmentItemModsBefore` (stat effects of
+  random property/suffix enchants), `OnPlayerApplyWeaponDamage` (damage),
   `OnPlayerCustomScalingStatValueBefore` (armor and shield block value). The amount added per slot is
   recorded on the player and the removal subtracts exactly that, so relog, unequip/equip, trade, a step
   change on a worn item or a config reload cannot leave stats behind. No enchant, temp-enchant or gem
   slot is touched.
-- **Rounding:** each positive stat gets `round(value × bonus)`, at least **+1** per step (config
-  `MinGainPerStat`), so low-level gear with +2/+3 stats still gains something.
-- **Not scaled (v1):** resistances, druid feral AP from weapon DPS, item spells, heirlooms.
-- **Testing:** `.enhance info` (any player: equipped steps), `.enhance set <slot> <step>` (GM).
+- **Rounding:** each positive value gets `round(value × bonus)`, at least `MinGainPerStat × 1,1,2,2,3,3,4,4`
+  for steps 1–8 but never more than its own value, so every step adds something on low-level gear.
+- **Not scaled (v1):** resistances, druid feral AP from weapon DPS, item spells (also random properties
+  that work through an equip spell), heirlooms.
+- **Known quirk (accepted):** disarm runs the core's weapon-damage removal, which also removes the
+  **enhancement** armor/block of the disarmed weapon or shield until the disarm ends (base armor stays).
+- **Testing:** `.enhance info` (any player: equipped and bag steps), `.enhance set <slot> <step>` (GM).
 - **Pending:** client tag (the module does not yet send the step via addon message), enchantment
   enhancements (deferred).
 
@@ -130,8 +144,9 @@ Module `modules/mod-item-enhancements` (README there has the details).
 - [ ] Bind state is **unchanged** by enhancing. *(the module never touches binding)*
 
 ## Open questions
-- ~~Exact stat magnitude curve per tier~~ **Decided (launch values):** +5/10/16/22/30/38/48/60%
-  cumulative (ladder table); tune in playtest against the solo-heroic target.
+- ~~Exact stat magnitude curve per tier~~ **Decided (launch values):** stats +5/10/16/22/26/32/40/48%,
+  weapon damage +3/5/8/11/15/19/24/30%, armor/block +3/5/8/11/13/16/20/24% cumulative (ladder table);
+  tune in playtest against the solo-heroic target.
 - ~~Client tag rendering: AddOn tooltip hook vs client-patch tooltip line?~~ **Decided:** custom-AddOn
   tooltip hook (the AddOn ships anyway; the module sends the step count via addon message). Client
   patch only if the hook can't place the line under the name.

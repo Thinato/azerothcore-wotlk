@@ -5,7 +5,9 @@
 ########################################
 #
 # Upgrade kits advance an item's enhancement step (design/features/item-enhancements.md).
-# Each step adds a cumulative share of the item's own stats, armor, block value and weapon damage.
+# Each step adds a cumulative share of the item's own stats (incl. random property / suffix stats),
+# armor, block value and weapon damage. Balance target: solo heroic dungeons at Masterful+ (step 4).
+# Enhancements also apply in PvP (owner decision for now).
 # Data: world.custom_upgrade_kit (kit -> line, tier, kind), characters.custom_item_enhancement (steps).
 #
 #    ItemEnhancements.Enable
@@ -21,14 +23,34 @@ ItemEnhancements.Enable = 1
 #        Description: Cumulative stat bonus in percent for steps 1-8
 #                     (Superior, Superior+, Masterful, Masterful+, Godly, Godly+, Mythical, Mythical+).
 #                     Exactly 8 comma-separated values. Changes apply to items equipped after a reload.
-#        Default:     "5,10,16,22,30,38,48,60"
+#        Default:     "5,10,16,22,26,32,40,48"
 
-ItemEnhancements.StepPercents = "5,10,16,22,30,38,48,60"
+ItemEnhancements.StepPercents = "5,10,16,22,26,32,40,48"
+
+#
+#    ItemEnhancements.WeaponDamagePercents
+#        Description: Cumulative weapon min/max damage bonus in percent for steps 1-8. Roughly half the
+#                     stat curve, because damage also scales every attack-power and stat bonus.
+#                     Exactly 8 comma-separated values.
+#        Default:     "3,5,8,11,15,19,24,30"
+
+ItemEnhancements.WeaponDamagePercents = "3,5,8,11,15,19,24,30"
+
+#
+#    ItemEnhancements.ArmorPercents
+#        Description: Cumulative armor and shield block value bonus in percent for steps 1-8. Half the
+#                     stat curve, so a fully enhanced tank stays clear of the 75% armor reduction cap.
+#                     Exactly 8 comma-separated values.
+#        Default:     "3,5,8,11,13,16,20,24"
+
+ItemEnhancements.ArmorPercents = "3,5,8,11,13,16,20,24"
 
 #
 #    ItemEnhancements.MinGainPerStat
-#        Description: Smallest bonus a positive stat (and armor / block value) gets from any step above
-#                     zero, so enhancing low-level gear with tiny stats is never a no-op.
+#        Description: Floor for the bonus of a positive stat (and armor / block value), so enhancing
+#                     low-level gear with tiny stats is never a no-op. The floor grows with the step:
+#                     MinGainPerStat x 1, 1, 2, 2, 3, 3, 4, 4 for steps 1-8, but never more than the
+#                     stat's own value.
 #        Default:     1
 
 ItemEnhancements.MinGainPerStat = 1

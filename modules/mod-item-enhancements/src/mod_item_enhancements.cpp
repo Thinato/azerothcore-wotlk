@@ -27,10 +27,15 @@
  *
  * Storage:
  *   characters.custom_item_enhancement (item_guid -> step), fully cached at world init after an orphan
- *   sweep, written through on every change. world.custom_upgrade_kit maps kit entry -> line, tier, kind.
+ *   sweep. A step change is written in one transaction with the player's inventory and gold, so a crash
+ *   can neither keep the kits nor lose the step. A destroyed item only leaves the cache; its row goes
+ *   with the orphan sweep at the next start (item guids are never reused while the server runs).
+ *   world.custom_upgrade_kit maps kit entry -> line, tier, kind.
  *
  * Stats (no enchant or gem slot is used):
  *   - item stats:    OnPlayerApplyItemModsBefore scales every positive stat value
+ *   - random stats:  OnPlayerApplyEnchantmentItemModsBefore scales the stat effects of the random
+ *                    property / suffix enchants (PROP_ENCHANTMENT_SLOT_0-4)
  *   - weapon damage: OnPlayerApplyWeaponDamage scales min/max (set semantics, removal resets to 0)
  *   - armor / block: OnPlayerCustomScalingStatValueBefore, once per equip (the hook also fires from
  *                    _ApplyWeaponDamage, so an "applied" flag per slot swallows the repeat)
@@ -71,7 +76,10 @@ namespace
     constexpr uint8 MAX_STEP = 8;
     constexpr uint8 MAX_REGULAR_STEP = 4;
     constexpr uint8 MAX_KIT_TIER = 11;
-    constexpr char const* DEFAULT_STEP_PERCENTS = "5,10,16,22,30,38,48,60";
+    constexpr uint8 MAX_PROP_SLOTS = PROP_ENCHANTMENT_SLOT_4 - PROP_ENCHANTMENT_SLOT_0 + 1;
+    constexpr char const* DEFAULT_STEP_PERCENTS = "5,10,16,22,26,32,40,48";
+    constexpr char const* DEFAULT_WEAPON_DAMAGE_PERCENTS = "3,5,8,11,15,19,24,30";
+    constexpr char const* DEFAULT_ARMOR_PERCENTS = "3,5,8,11,13,16,20,24";
     constexpr char const* PLAYER_DATA_KEY = "mod-item-enhancements";
 
     enum KitLine : uint8
@@ -124,10 +132,14 @@ namespace
         uint8 Tier;
     };
 
+    using StepPercents = std::array<float, MAX_STEP + 1>;
+
     struct EnhancementConfig
     {
         bool Enable = true;
-        std::array<float, MAX_STEP + 1> Percent = { };
+        StepPercents Percent = { };
+        StepPercents WeaponDamagePercent = { };
+        StepPercents ArmorPercent = { };
         int32 MinGain = 1;
     };
 
@@ -137,6 +149,13 @@ namespace
     std::unordered_map<uint32, EnhancementInfo> sEnhancements; // item guid counter -> step
     std::shared_mutex sEnhancementsLock; // hooks run on map update threads
 
+    // Bonus added to one stat effect of a random property / suffix enchant.
+    struct PropStatBonus
+    {
+        uint32 StatType = 0;
+        int32 Bonus = 0;
+    };
+
     // Bonus currently applied to one equipment slot, so the removal is exact.
     struct SlotBonus
     {
@@ -145,6 +164,7 @@ namespace
         UnitModifierFlatType ArmorModType = BASE_VALUE;
         int32 Block = 0;
         std::array<int32, MAX_ITEM_PROTO_STATS> Stat = { };
+        std::array<std::array<PropStatBonus, MAX_SPELL_ITEM_ENCHANTMENT_EFFECTS>, MAX_PROP_SLOTS> Prop = { };
     };
 
     class PlayerEnhancementData : public DataMap::Base
@@ -158,27 +178,34 @@ namespace
         return player->CustomData.GetDefault<PlayerEnhancementData>(PLAYER_DATA_KEY);
     }
 
+    // Reads a list of 8 cumulative percents (steps 1-8) into fractions; index 0 is the base item.
+    void LoadPercents(char const* option, char const* defaultValue, StepPercents& out)
+    {
+        std::string const percents = sConfigMgr->GetOption<std::string>(option, defaultValue);
+        std::vector<std::string_view> tokens = Acore::Tokenize(percents, ',', false);
+        if (tokens.size() != MAX_STEP)
+        {
+            LOG_ERROR("module", "mod-item-enhancements: {} needs {} values, got {}. Using the default.", option,
+                MAX_STEP, tokens.size());
+            tokens = Acore::Tokenize(defaultValue, ',', false);
+        }
+
+        out[0] = 0.0f;
+        for (uint8 i = 0; i < MAX_STEP; ++i)
+        {
+            Optional<float> value = Acore::StringTo<float>(tokens[i]);
+            out[i + 1] = value ? std::max(0.0f, *value) / 100.0f : 0.0f;
+        }
+    }
+
     void LoadConfig()
     {
         sConf.Enable = sConfigMgr->GetOption<bool>("ItemEnhancements.Enable", true);
         sConf.MinGain = std::max(0, sConfigMgr->GetOption<int32>("ItemEnhancements.MinGainPerStat", 1));
-
-        std::string const percents = sConfigMgr->GetOption<std::string>("ItemEnhancements.StepPercents",
-            DEFAULT_STEP_PERCENTS);
-        std::vector<std::string_view> tokens = Acore::Tokenize(percents, ',', false);
-        if (tokens.size() != MAX_STEP)
-        {
-            LOG_ERROR("module", "mod-item-enhancements: ItemEnhancements.StepPercents needs {} values, got {}. "
-                "Using the default.", MAX_STEP, tokens.size());
-            tokens = Acore::Tokenize(DEFAULT_STEP_PERCENTS, ',', false);
-        }
-
-        sConf.Percent[0] = 0.0f;
-        for (uint8 i = 0; i < MAX_STEP; ++i)
-        {
-            Optional<float> value = Acore::StringTo<float>(tokens[i]);
-            sConf.Percent[i + 1] = value ? std::max(0.0f, *value) / 100.0f : 0.0f;
-        }
+        LoadPercents("ItemEnhancements.StepPercents", DEFAULT_STEP_PERCENTS, sConf.Percent);
+        LoadPercents("ItemEnhancements.WeaponDamagePercents", DEFAULT_WEAPON_DAMAGE_PERCENTS,
+            sConf.WeaponDamagePercent);
+        LoadPercents("ItemEnhancements.ArmorPercents", DEFAULT_ARMOR_PERCENTS, sConf.ArmorPercent);
     }
 
     void LoadKits()
@@ -266,16 +293,12 @@ namespace
         return item ? GetEnhancement(item->GetGUID()).Step : 0;
     }
 
+    // Cache only: the item's own deletion is saved later with the inventory, so deleting the row now
+    // would lose the step if the server stopped before that save. The startup sweep removes the row.
     void EraseEnhancement(ObjectGuid const& itemGuid)
     {
-        {
-            std::unique_lock<std::shared_mutex> lock(sEnhancementsLock);
-            if (!sEnhancements.erase(itemGuid.GetCounter()))
-                return;
-        }
-
-        CharacterDatabase.Execute("DELETE FROM `custom_item_enhancement` WHERE `item_guid` = {}",
-            itemGuid.GetCounter());
+        std::unique_lock<std::shared_mutex> lock(sEnhancementsLock);
+        sEnhancements.erase(itemGuid.GetCounter());
     }
 
     // Item on an equipment slot whose stats are being (un)applied right now.
@@ -285,16 +308,16 @@ namespace
         return item && item->GetEntry() == entry ? item : nullptr;
     }
 
-    int32 ComputeBonus(int32 base, uint8 step)
+    // The floor grows by MinGain every two steps (1,1,2,2,3,3,4,4 x MinGain) so every step adds
+    // something on low-level gear, but never more than doubles the base value.
+    int32 ComputeBonus(int32 base, uint8 step, StepPercents const& percents)
     {
-        if (base <= 0 || !step || step > MAX_STEP)
+        if (base <= 0 || !step || step > MAX_STEP || percents[step] <= 0.0f)
             return 0;
 
-        int32 bonus = int32(std::lround(float(base) * sConf.Percent[step]));
-        if (sConf.Percent[step] > 0.0f && bonus < sConf.MinGain)
-            bonus = sConf.MinGain;
-
-        return bonus;
+        int32 const bonus = int32(std::lround(float(base) * percents[step]));
+        int32 const floor = std::min(base, sConf.MinGain * ((step + 1) / 2));
+        return std::max(bonus, floor);
     }
 
     uint8 GetItemTier(ItemTemplate const* proto)
@@ -307,11 +330,14 @@ namespace
     }
 
     // Expansion whose catalysts can take this item past Masterful+: 0 Classic, 1 TBC, 2 WotLK, -1 none.
+    // upgrade-kits.md "Eligibility": Classic RequiredLevel 60 (T5 band), TBC RequiredLevel 70 with
+    // ItemLevel 100 up to the T8 ceiling, WotLK RequiredLevel 80. Northrend leveling gear (RequiredLevel
+    // 70-79 above the TBC ceiling) is not endgame for any expansion.
     int8 GetEndgameExpansion(ItemTemplate const* proto)
     {
         if (proto->RequiredLevel >= 80)
             return 2;
-        if (proto->RequiredLevel >= 70 && proto->ItemLevel >= 100)
+        if (proto->RequiredLevel == 70 && proto->ItemLevel >= 100 && proto->ItemLevel <= TIER_MAX_ITEM_LEVEL[7])
             return 1;
         if (proto->RequiredLevel == 60 && proto->ItemLevel <= TIER_MAX_ITEM_LEVEL[4])
             return 0;
@@ -325,7 +351,7 @@ namespace
 
     bool HasScalableStats(ItemTemplate const* proto)
     {
-        if (proto->Armor || proto->Block)
+        if (proto->Armor || proto->Block || proto->RandomProperty || proto->RandomSuffix)
             return true;
 
         for (uint8 i = 0; i < MAX_ITEM_PROTO_DAMAGES; ++i)
@@ -574,7 +600,8 @@ namespace
         return true;
     }
 
-    // Changes the step of an item, re-applying its mods if it is worn so stats follow at once.
+    // Changes the step of an item in memory, re-applying its mods if it is worn so stats follow at once.
+    // SaveStep() persists it.
     void SetStep(Player* player, Item* item, uint8 step, uint8 line, uint8 tier)
     {
         bool const reapply = item->IsEquipped() && item->GetOwnerGUID() == player->GetGUID();
@@ -594,13 +621,24 @@ namespace
 
         if (reapply)
             player->_ApplyItemMods(item, slot, true);
+    }
+
+    // Writes a step together with the owner's inventory and gold, so the kits it took and the step it
+    // gave are saved (or lost) together.
+    void SaveStep(Player* owner, ObjectGuid const& itemGuid, uint8 step, uint8 line, uint8 tier,
+        ObjectGuid const& appliedBy)
+    {
+        CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+        owner->SaveInventoryAndGoldToDB(trans);
 
         if (step)
-            CharacterDatabase.Execute("REPLACE INTO `custom_item_enhancement` (`item_guid`, `step`, `kit_line`, "
-                "`kit_tier`, `applied_by`) VALUES ({}, {}, {}, {}, {})", guid, step, line, tier,
-                player->GetGUID().GetCounter());
+            trans->Append("REPLACE INTO `custom_item_enhancement` (`item_guid`, `step`, `kit_line`, `kit_tier`, "
+                "`applied_by`) VALUES ({}, {}, {}, {}, {})", itemGuid.GetCounter(), step, line, tier,
+                appliedBy.GetCounter());
         else
-            CharacterDatabase.Execute("DELETE FROM `custom_item_enhancement` WHERE `item_guid` = {}", guid);
+            trans->Append("DELETE FROM `custom_item_enhancement` WHERE `item_guid` = {}", itemGuid.GetCounter());
+
+        CharacterDatabase.CommitTransaction(trans);
     }
 
     std::string FormatStep(uint8 step)
@@ -663,9 +701,26 @@ class spell_item_enhancement_kit : public SpellScript
             return;
 
         SetStep(player, target, plan.NextStep, info->Line, info->Tier);
+        _saveItem = target->GetGUID();
+        _saveStep = plan.NextStep;
+        _saveLine = info->Line;
+        _saveTier = info->Tier;
 
         ChatHandler(player->GetSession()).PSendSysMessage("{} is now {}.", target->GetTemplate()->Name1,
             FormatStep(plan.NextStep));
+    }
+
+    // Spell 47101 has no travel time, so this runs after the core took the cast item's charge
+    // (Spell::handle_immediate -> TakeCastItem): the saved inventory has every kit already consumed.
+    void SaveApplied()
+    {
+        if (!_saveStep)
+            return;
+
+        if (Player* player = GetCaster()->ToPlayer())
+            SaveStep(player, _saveItem, _saveStep, _saveLine, _saveTier, player->GetGUID());
+
+        _saveStep = 0;
     }
 
     void Register() override
@@ -673,7 +728,13 @@ class spell_item_enhancement_kit : public SpellScript
         OnCheckCast += SpellCheckCastFn(spell_item_enhancement_kit::CheckCast);
         OnEffectHitTarget += SpellEffectFn(spell_item_enhancement_kit::HandleApply, EFFECT_0,
             SPELL_EFFECT_ENCHANT_ITEM);
+        AfterCast += SpellCastFn(spell_item_enhancement_kit::SaveApplied);
     }
+
+    ObjectGuid _saveItem;
+    uint8 _saveStep = 0;
+    uint8 _saveLine = 0;
+    uint8 _saveTier = 0;
 };
 
 class mod_item_enhancements_player : public PlayerScript
@@ -684,6 +745,7 @@ public:
         {
             PLAYERHOOK_ON_CUSTOM_SCALING_STAT_VALUE_BEFORE,
             PLAYERHOOK_ON_APPLY_ITEM_MODS_BEFORE,
+            PLAYERHOOK_ON_APPLY_ENCHANTMENT_ITEM_MODS_BEFORE,
             PLAYERHOOK_ON_APPLY_WEAPON_DAMAGE
         })
     {
@@ -749,8 +811,8 @@ public:
             }
         }
 
-        bonus.Armor = ComputeBonus(armor, step);
-        bonus.Block = ComputeBonus(int32(proto->Block), step);
+        bonus.Armor = ComputeBonus(armor, step, sConf.ArmorPercent);
+        bonus.Block = ComputeBonus(int32(proto->Block), step, sConf.ArmorPercent);
 
         if (bonus.Armor)
             player->HandleStatFlatModifier(UNIT_MOD_ARMOR, bonus.ArmorModType, float(bonus.Armor), true);
@@ -779,8 +841,51 @@ public:
             return;
 
         Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
-        applied = ComputeBonus(val, GetStep(item));
+        applied = ComputeBonus(val, GetStep(item), sConf.Percent);
         val += applied;
+    }
+
+    // Fires for every ITEM_ENCHANTMENT_TYPE_STAT effect of every enchant slot of an equipped item, on
+    // apply and removal. Only the random property / suffix slots are scaled; the bonus is recorded per
+    // equipment slot, enchant slot and stat type, so the removal gives back exactly what was added.
+    void OnPlayerApplyEnchantmentItemModsBefore(Player* player, Item* item, EnchantmentSlot slot, bool apply,
+        uint32 statType, uint32& amount) override
+    {
+        if (!item || slot < PROP_ENCHANTMENT_SLOT_0 || slot > PROP_ENCHANTMENT_SLOT_4 ||
+            item->GetSlot() >= EQUIPMENT_SLOT_END)
+            return;
+
+        std::array<PropStatBonus, MAX_SPELL_ITEM_ENCHANTMENT_EFFECTS>& effects =
+            GetPlayerData(player)->Slots[item->GetSlot()].Prop[slot - PROP_ENCHANTMENT_SLOT_0];
+
+        // Removal gives back the recorded bonus; an apply first drops a stale record of the same stat.
+        for (PropStatBonus& effect : effects)
+        {
+            if (effect.Bonus && effect.StatType == statType)
+            {
+                if (!apply)
+                    amount += uint32(effect.Bonus);
+                effect = { };
+                break;
+            }
+        }
+
+        if (!apply || !sConf.Enable)
+            return;
+
+        int32 const bonus = ComputeBonus(int32(amount), GetStep(item), sConf.Percent);
+        if (!bonus)
+            return;
+
+        for (PropStatBonus& effect : effects)
+        {
+            if (!effect.Bonus)
+            {
+                effect = { statType, bonus };
+                amount += uint32(bonus);
+                return;
+            }
+        }
     }
 
     // Only fires on apply; the removal resets the slot's weapon damage to zero, so nothing to undo.
@@ -794,7 +899,7 @@ public:
         if (!step)
             return;
 
-        float const mult = 1.0f + sConf.Percent[step];
+        float const mult = 1.0f + sConf.WeaponDamagePercent[step];
         minDamage *= mult;
         maxDamage *= mult;
     }
@@ -858,7 +963,8 @@ public:
         return commandTable;
     }
 
-    // .enhance info - lists the enhancement step of every equipped item of the selected player (or self).
+    // .enhance info - lists the enhancement step of every equipped or carried (backpack, bags) item of the
+    // selected player (or self).
     static bool HandleEnhanceInfoCommand(ChatHandler* handler)
     {
         Player* player = handler->GetSession()->GetPlayer();
@@ -867,22 +973,33 @@ public:
                 player = selected;
 
         uint32 shown = 0;
-        for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+        auto show = [&](Item const* item, std::string const& where)
         {
-            Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
             if (!item)
-                continue;
+                return;
 
             EnhancementInfo const info = GetEnhancement(item->GetGUID());
             if (!info.Step)
-                continue;
+                return;
 
-            handler->PSendSysMessage("[slot {}] {}: {}", slot, item->GetTemplate()->Name1, FormatStep(info.Step));
+            handler->PSendSysMessage("[{}] {}: {}", where, item->GetTemplate()->Name1, FormatStep(info.Step));
             ++shown;
-        }
+        };
+
+        for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+            show(player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot), Acore::StringFormat("slot {}", slot));
+
+        for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+            show(player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot), "backpack");
+
+        for (uint8 bagSlot = INVENTORY_SLOT_BAG_START; bagSlot < INVENTORY_SLOT_BAG_END; ++bagSlot)
+            if (Bag* bag = player->GetBagByPos(bagSlot))
+                for (uint32 j = 0; j < bag->GetBagSize(); ++j)
+                    show(bag->GetItemByPos(uint8(j)),
+                        Acore::StringFormat("bag {}", bagSlot - INVENTORY_SLOT_BAG_START + 1));
 
         if (!shown)
-            handler->PSendSysMessage("{} has no enhanced equipped items.", player->GetName());
+            handler->PSendSysMessage("{} has no enhanced items equipped or in bags.", player->GetName());
 
         return true;
     }
@@ -909,6 +1026,7 @@ public:
 
         EnhancementInfo const old = GetEnhancement(item->GetGUID());
         SetStep(player, item, step, old.Line, old.Tier);
+        SaveStep(player, item->GetGUID(), step, old.Line, old.Tier, handler->GetSession()->GetPlayer()->GetGUID());
         handler->PSendSysMessage("{} is now {}.", item->GetTemplate()->Name1, FormatStep(step));
         return true;
     }

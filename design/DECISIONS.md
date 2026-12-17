@@ -241,3 +241,27 @@ Format: **date — area — decision.** *Why:* reasoning.
   the client can be rebuilt deterministically after every content change; base records stay
   byte-identical. The "replace enchant?" prompt has no DBC switch (client raises it for effect 53 on an
   enchanted item), so the enchant name is made to say the enchant is kept instead.
+- **2026-12-17 — Item enhancements — review fixes —** A step change is committed in one character-DB
+  transaction with `SaveInventoryAndGoldToDB` (kits: in `AfterCast`, after the core took the cast item's
+  charge; spell 47101 has no travel time). `DestroyItem` only drops the cache entry and leaves the row to
+  the startup orphan sweep. *Why:* the kit stack change lived only in memory while the step was written
+  at once (crash = kept kits); the destroy hook runs before the item is marked removed, so deleting the
+  row there could lose a step if the item's deletion was never saved. Catalyst eligibility follows the
+  spec exactly (TBC = RequiredLevel 70 and ItemLevel 100–164; WotLK = RequiredLevel 80), so Northrend
+  leveling gear is no longer "TBC endgame". Random property / suffix stat effects are scaled
+  (`OnPlayerApplyEnchantmentItemModsBefore`, recorded per equipment slot, enchant slot and stat) and such
+  items count as scalable. `.enhance set` records the GM in `applied_by`; `.enhance info` also lists bags.
+  Kits are BoE (`bonding = 2`), matching the catalog.
+- **2026-12-17 — Item enhancements — balance —** Target is solo heroics at Masterful+, not solo raids at
+  Mythical+. Stats +5/10/16/22/26/32/40/48% (top flattened from 30/38/48/60); weapon damage
+  +3/5/8/11/15/19/24/30% and armor/block +3/5/8/11/13/16/20/24% (about half the stat curve, own config
+  keys); the per-stat floor grows with the step (`MinGain × 1,1,2,2,3,3,4,4`, capped at the stat's own
+  value). Enhancements apply in PvP — **owner decision for now**. Accepted quirk: disarm removes the
+  enhancement armor/block of the disarmed weapon/shield until it ends. Spell 47101 and enchant 3288 are
+  reserved for kits. *Why:* damage multiplies every stat bonus and armor must stay clear of the 75% cap;
+  a flat floor made steps 2+ no-ops on low-level gear.
+- **2026-12-17 — Fork SQL convention — custom IDs —** Fork SQL that inserts custom rows into
+  `item_template` / `quest_template` (and other world tables) uses an explicit `DELETE ... WHERE entry IN
+  (...)` for exactly the custom IDs before the `INSERT`, never `REPLACE` or a range delete, and the lint
+  accepts this as the re-runnable form. *Why:* pending updates must be re-runnable, and listing the IDs
+  keeps a typo from wiping stock rows.

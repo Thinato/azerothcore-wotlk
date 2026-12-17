@@ -33,6 +33,13 @@
  * CappedSkillMultiplier (default 0), which removes every repeatable XP source.
  *
  * Kill XP is scaled by Kill.Multiplier in OnPlayerGiveXP (XPSOURCE_KILL only; quests untouched).
+ *
+ * Each skill point pays at most once per character: a per-skill high-water mark (highest value ever
+ * reached) is kept in the Player settings store (source "mod-profession-xp", index = skill line id),
+ * which is loaded with the character and saved in the same transaction as its skills. XP is paid only
+ * while the current value is >= the mark, so unlearning and relearning a profession pays nothing until
+ * the skill is back above its old peak. Needs worldserver EnablePlayerSettings = 1; without it the mark
+ * cannot persist, so profession XP is disabled (fail closed) and an error is logged at startup.
  */
 
 #include "Config.h"
@@ -55,6 +62,7 @@ namespace
 {
     constexpr char const* DEFAULT_SKILL_TO_LEVEL = "1:1,300:60,375:70,450:80";
     constexpr char const* DEFAULT_GATHERING_SKILLS = "182,186,393";
+    constexpr char const* HIGH_WATER_SETTING_SOURCE = "mod-profession-xp";
 
     // Gathering colors are built from the node's required skill (core: Player::UpdateGatherSkill).
     constexpr uint32 GATHER_YELLOW_OFFSET = 25;
@@ -73,6 +81,7 @@ namespace
 
         bool CraftingEnable = true;
         float CraftingFraction = 0.15f;
+        float SecondaryRatio = 0.35f;
 
         bool GatheringEnable = true;
         float GatheringRatio = 0.5f;
@@ -91,6 +100,13 @@ namespace
         float KillMultiplier = 0.5f;
 
         float MaxLevelCopperPerXP = 0.0f;
+
+        // Mirrors of worldserver SkillChance.MiningSteps / SkinningSteps (0 = off).
+        uint32 MiningSteps = 0;
+        uint32 SkinningSteps = 0;
+
+        // False when EnablePlayerSettings = 0: high-water marks cannot persist, so no profession XP.
+        bool HighWaterPersistent = false;
 
         std::vector<SkillLevelPoint> SkillToLevel;
     };
@@ -123,13 +139,18 @@ namespace
         return points;
     }
 
-    std::vector<uint32> ParseSkillList(std::string const& value)
+    std::vector<uint32> ParseSkillList(std::string value, char const* option)
     {
         std::vector<uint32> skills;
+        std::erase(value, ' ');
 
         for (std::string_view entry : Acore::Tokenize(value, ',', false))
+        {
             if (Optional<uint32> skill = Acore::StringTo<uint32>(entry))
                 skills.push_back(*skill);
+            else
+                LOG_ERROR("module.profession_xp", "{}: invalid skill id '{}', ignored.", option, entry);
+        }
 
         return skills;
     }
@@ -220,17 +241,51 @@ namespace
             (entry->categoryId == SKILL_CATEGORY_PROFESSION || entry->categoryId == SKILL_CATEGORY_SECONDARY);
     }
 
+    bool IsSecondarySkillLine(uint32 skillLine)
+    {
+        SkillLineEntry const* entry = sSkillLineStore.LookupEntry(skillLine);
+        return entry && entry->categoryId == SKILL_CATEGORY_SECONDARY;
+    }
+
+    bool IsGatheringSkill(uint32 skillId)
+    {
+        return std::find(sConf.GatheringSkills.begin(), sConf.GatheringSkills.end(), skillId) !=
+            sConf.GatheringSkills.end();
+    }
+
+    // Skills whose points can pay XP, and therefore carry a high-water mark.
+    bool IsTrackedSkill(uint32 skillId)
+    {
+        return IsCraftingSkillLine(skillId) || IsGatheringSkill(skillId);
+    }
+
+    void RaiseHighWater(Player* player, uint32 skillId, uint32 value)
+    {
+        if (value > player->GetPlayerSetting(HIGH_WATER_SETTING_SOURCE, skillId).value)
+            player->UpdatePlayerSetting(HIGH_WATER_SETTING_SOURCE, skillId, value);
+    }
+
+    // True if `current` has not been paid before (>= the highest value ever reached); raises the mark.
+    bool CheckHighWater(Player* player, uint32 skillId, uint32 current)
+    {
+        bool const pays = current >= player->GetPlayerSetting(HIGH_WATER_SETTING_SOURCE, skillId).value;
+        RaiseHighWater(player, skillId, current);
+        return pays;
+    }
+
     void LoadConfig()
     {
         sConf.Enable = sConfigMgr->GetOption<bool>("ProfessionXP.Enable", true);
 
         sConf.CraftingEnable = sConfigMgr->GetOption<bool>("ProfessionXP.Crafting.Enable", true);
         sConf.CraftingFraction = sConfigMgr->GetOption<float>("ProfessionXP.Crafting.Fraction", 0.15f);
+        sConf.SecondaryRatio = std::max(0.0f, sConfigMgr->GetOption<float>("ProfessionXP.Secondary.Ratio", 0.35f));
 
         sConf.GatheringEnable = sConfigMgr->GetOption<bool>("ProfessionXP.Gathering.Enable", true);
         sConf.GatheringRatio = sConfigMgr->GetOption<float>("ProfessionXP.Gathering.Ratio", 0.5f);
         sConf.GatheringSkills = ParseSkillList(
-            sConfigMgr->GetOption<std::string>("ProfessionXP.Gathering.Skills", DEFAULT_GATHERING_SKILLS));
+            sConfigMgr->GetOption<std::string>("ProfessionXP.Gathering.Skills", DEFAULT_GATHERING_SKILLS),
+            "ProfessionXP.Gathering.Skills");
 
         sConf.FishingEnable = sConfigMgr->GetOption<bool>("ProfessionXP.Fishing.Enable", false);
         sConf.FishingRatio = sConfigMgr->GetOption<float>("ProfessionXP.Fishing.Ratio", 0.25f);
@@ -245,6 +300,15 @@ namespace
         sConf.KillMultiplier = std::max(0.0f, sConfigMgr->GetOption<float>("ProfessionXP.Kill.Multiplier", 0.5f));
 
         sConf.MaxLevelCopperPerXP = sConfigMgr->GetOption<float>("ProfessionXP.MaxLevel.CopperPerXP", 0.0f);
+
+        sConf.MiningSteps = sWorld->getIntConfig(CONFIG_SKILL_CHANCE_MINING_STEPS);
+        sConf.SkinningSteps = sWorld->getIntConfig(CONFIG_SKILL_CHANCE_SKINNING_STEPS);
+
+        sConf.HighWaterPersistent = sWorld->getBoolConfig(CONFIG_PLAYER_SETTINGS_ENABLED);
+        if (sConf.Enable && !sConf.HighWaterPersistent)
+            LOG_ERROR("module.profession_xp", "EnablePlayerSettings is 0 in worldserver.conf: per-skill "
+                "high-water marks cannot be saved, so crafting / gathering / fishing XP is DISABLED. "
+                "Set EnablePlayerSettings = 1.");
 
         std::string const skillToLevel =
             sConfigMgr->GetOption<std::string>("ProfessionXP.SkillToLevel", DEFAULT_SKILL_TO_LEVEL);
@@ -278,9 +342,33 @@ public:
             PLAYERHOOK_ON_UPDATE_CRAFTING_SKILL,
             PLAYERHOOK_ON_UPDATE_GATHERING_SKILL,
             PLAYERHOOK_ON_UPDATE_FISHING_SKILL,
+            PLAYERHOOK_ON_UPDATE_SKILL,
+            PLAYERHOOK_ON_LOGIN,
             PLAYERHOOK_ON_GIVE_EXP
         })
     {
+    }
+
+    // Seeds the high-water marks of characters that leveled professions before the mark existed.
+    void OnPlayerLogin(Player* player) override
+    {
+        if (!sConf.Enable || !sConf.HighWaterPersistent)
+            return;
+
+        for (uint32 skillId = 1; skillId < sSkillLineStore.GetNumRows(); ++skillId)
+            if (player->HasSkill(skillId) && IsTrackedSkill(skillId))
+                RaiseHighWater(player, skillId, player->GetPureSkillValue(skillId));
+    }
+
+    // Every skill-up (craft, gather, fishing) raises the mark to the new value right away, so the last
+    // point earned before an unlearn is covered too.
+    void OnPlayerUpdateSkill(Player* player, uint32 skillId, uint32 /*value*/, uint32 /*max*/, uint32 /*step*/,
+        uint32 newValue) override
+    {
+        if (!sConf.Enable || !sConf.HighWaterPersistent || !IsTrackedSkill(skillId))
+            return;
+
+        RaiseHighWater(player, skillId, newValue);
     }
 
     // Fires once per successful craft (Player::UpdateCraftSkill), for every color including gray,
@@ -288,7 +376,7 @@ public:
     void OnPlayerUpdateCraftingSkill(Player* player, SkillLineAbilityEntry const* skill, uint32 currentLevel,
         uint32& /*gain*/) override
     {
-        if (!sConf.Enable || !sConf.CraftingEnable || !skill || !currentLevel)
+        if (!sConf.Enable || !sConf.HighWaterPersistent || !sConf.CraftingEnable || !skill || !currentLevel)
             return;
 
         // Abilities without trivial ranks (profession rank spells, Prospecting, Milling) have no color.
@@ -297,9 +385,17 @@ public:
         if (!gray || !IsCraftingSkillLine(skill->SkillLine))
             return;
 
+        if (!CheckHighWater(player, skill->SkillLine, currentLevel))
+            return;
+
+        // Cooking / First Aid cost no profession slot, so they pay a reduced share.
+        float fraction = sConf.CraftingFraction;
+        if (IsSecondarySkillLine(skill->SkillLine))
+            fraction *= sConf.SecondaryRatio;
+
         float const mult = ColorMultiplier(currentLevel, gray, (gray + yellow) / 2, yellow,
             player->GetPureMaxSkillValue(skill->SkillLine));
-        Award(player, ComputeXP(player, yellow, sConf.CraftingFraction, mult), "crafting", skill->SkillLine, yellow);
+        Award(player, ComputeXP(player, yellow, fraction, mult), "crafting", skill->SkillLine, yellow);
     }
 
     // Fires once per node (the core allows one skill-up per node until it respawns) and once per skin.
@@ -307,14 +403,21 @@ public:
     void OnPlayerUpdateGatheringSkill(Player* player, uint32 skillId, uint32 currentLevel, uint32 gray, uint32 green,
         uint32 yellow, uint32& /*gain*/) override
     {
-        if (!sConf.Enable || !sConf.GatheringEnable || !currentLevel)
+        if (!sConf.Enable || !sConf.HighWaterPersistent || !sConf.GatheringEnable || !currentLevel)
             return;
 
-        if (std::find(sConf.GatheringSkills.begin(), sConf.GatheringSkills.end(), skillId) ==
-            sConf.GatheringSkills.end())
+        if (!IsGatheringSkill(skillId) || !CheckHighWater(player, skillId, currentLevel))
             return;
 
-        float const mult = ColorMultiplier(currentLevel, gray, green, yellow, player->GetPureMaxSkillValue(skillId));
+        float mult = ColorMultiplier(currentLevel, gray, green, yellow, player->GetPureMaxSkillValue(skillId));
+
+        // Mirror the core's SkillChance.MiningSteps / SkinningSteps halving (chance >> current / steps) so
+        // XP per skill point stays color- and skill-independent when those are enabled.
+        uint32 const steps = skillId == SKILL_MINING ? sConf.MiningSteps :
+            (skillId == SKILL_SKINNING ? sConf.SkinningSteps : 0);
+        if (steps)
+            mult = std::ldexp(mult, -int32(currentLevel / steps));
+
         float const fraction = sConf.CraftingFraction * sConf.GatheringRatio;
         Award(player, ComputeXP(player, yellow, fraction, mult), "gathering", skillId, yellow);
     }
@@ -323,11 +426,11 @@ public:
     // fishing skill with the same +25/+50/+100 bands as gathering.
     bool OnPlayerUpdateFishingSkill(Player* player, int32 /*skill*/, int32 zoneSkill, int32 chance, int32 roll) override
     {
-        if (!sConf.Enable || !sConf.FishingEnable || zoneSkill <= 0 || chance < roll)
+        if (!sConf.Enable || !sConf.HighWaterPersistent || !sConf.FishingEnable || zoneSkill <= 0 || chance < roll)
             return true;
 
         uint32 const current = player->GetPureSkillValue(SKILL_FISHING);
-        if (!current)
+        if (!current || !CheckHighWater(player, SKILL_FISHING, current))
             return true;
 
         uint32 const base = uint32(zoneSkill);

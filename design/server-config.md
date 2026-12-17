@@ -18,3 +18,9 @@ The `worldserver.conf` values this server needs. Keys are from
 - Gathering node respawn is **not** a config setting; it is data. See the migration
   `data/sql/updates/pending_db_world/rev_1786467768969355001.sql` (timers halved, floor 60s).
 - Re-check this table whenever a module (profession slots, profession XP) changes its documented values.
+
+## Player settings (required by mod-profession-xp)
+
+| Key | Value | Why |
+|---|---|---|
+| `EnablePlayerSettings` | `1` | mod-profession-xp stores per-skill high-water marks (anti unlearn/relearn XP farming) in `character_settings`. With `0` the module disables profession XP and logs an error. |

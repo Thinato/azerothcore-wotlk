@@ -127,3 +127,12 @@ Format: **date — area — decision.** *Why:* reasoning.
 - **2026-12-17 — Profession calls —** Engi tinkers use the enchant slot; Darkmoon cards deterministic per-card recipes; glyphs flat-learnable; cauldrons with charges; Alchemist's Stones in trinket slot; ring enchants self-only; wands take WW kits; 2 logs → 1 refined wood. *Why:* data-only, retail-faithful where it costs nothing.
 - **2026-12-17 — Instance reset —** An occupied instance skips the 4h cron tick, resets once empty, hard cap +60 min with a 10-min warning. *Why:* reset never boots an active group.
 - **2026-12-17 — Mob tiers —** Reuse 3 existing borders; 3 tiers at launch; tiers carry fixed stat multipliers + loot bands (Bronze 2% shard, Silver shards, Elite essences). *Why:* data-only now, art later.
+
+- **2026-12-17 — Profession XP: one payout per skill point —** `mod-profession-xp` keeps a per-character,
+  per-skill high-water mark and pays crafting/gathering/fishing XP only while skill ≥ mark, closing
+  unlearn/relearn XP farming. Stored in the core Player settings store (`character_settings`, source
+  `mod-profession-xp`) rather than a module table: it loads synchronously with the character (no async
+  login window), saves in the same transaction as the skills (no crash desync), is deleted with the
+  character, and needs no migration. Cost: requires `EnablePlayerSettings = 1`; with it off the module
+  fails closed (no profession XP, startup error). Also: Cooking/First Aid crafting XP × 0.35
+  (`ProfessionXP.Secondary.Ratio`) since they cost no slot; RaF 3× on profession XP accepted.

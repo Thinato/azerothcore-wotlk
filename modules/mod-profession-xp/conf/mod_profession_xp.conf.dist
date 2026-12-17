@@ -13,6 +13,12 @@
 #
 #    ProfessionXP.Enable
 #        Description: Master switch for the whole module (crafting, gathering, fishing, kill XP).
+#                     REQUIRES worldserver.conf EnablePlayerSettings = 1: each skill point pays XP
+#                     only once per character (per-skill high-water mark, so unlearning and
+#                     relearning a profession pays nothing until it passes its old peak), and that
+#                     mark is stored in character_settings. With EnablePlayerSettings = 0 the mark
+#                     cannot persist, so crafting / gathering / fishing XP is disabled and an error
+#                     is logged at startup (the kill-XP cut still applies).
 #        Default:     1 - (Enabled)
 #                     0 - (Disabled)
 
@@ -37,6 +43,16 @@ ProfessionXP.Crafting.Enable = 1
 ProfessionXP.Crafting.Fraction = 0.15
 
 #
+#    ProfessionXP.Secondary.Ratio
+#        Description: Multiplier on crafting XP for secondary professions (Cooking, First Aid).
+#                     They cost no profession slot, so they pay a reduced share:
+#                     0.35 -> each gives ~5.25% of the XP of its level band instead of 15%.
+#                     Fishing has its own ratio (ProfessionXP.Fishing.Ratio).
+#        Default:     0.35
+
+ProfessionXP.Secondary.Ratio = 0.35
+
+#
 #    ProfessionXP.Gathering.Enable
 #        Description: Award XP for gathering (one award per node / per skinned corpse).
 #        Default:     1 - (Enabled)
@@ -57,7 +73,11 @@ ProfessionXP.Gathering.Ratio = 0.5
 #        Description: Comma-separated skill line ids that count as gathering. The core gathering
 #                     hook also fires for Lockpicking (633), Jewelcrafting prospecting (755) and
 #                     Inscription milling (773); leave those out. Add a custom gathering skill
-#                     (e.g. Woodcutting) here once it exists.
+#                     (e.g. Woodcutting) here once it exists. Spaces are ignored; invalid
+#                     entries are logged and skipped.
+#                     worldserver SkillChance.MiningSteps / SkinningSteps should stay 0 (stock).
+#                     If set, the module mirrors the core's halving (XP >> skill / steps) so XP
+#                     per skill point is unchanged, but leveling those skills gets much slower.
 #        Default:     "182,186,393" - (Herbalism, Mining, Skinning)
 
 ProfessionXP.Gathering.Skills = "182,186,393"

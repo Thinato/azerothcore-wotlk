@@ -139,7 +139,8 @@ SkillToLevel  piecewise-linear "1:1, 300:60, 375:70, 450:80" (stock recipe bands
 LevelsPerSkillPoint  slope of that map: 0.197 (skill 1–300), 0.133 (300–450)
 ColorMult  orange 1.0 · yellow 0.75 · green 0.25 · gray 0  (= stock SkillChance.* / 100)
            capped to 0 when the skill is at its current max (rank cap or absolute cap)
-Fraction   crafting 0.15 · gathering 0.15 × 0.5 = 0.075 · fishing 0.075 × 0.25 (off by default)
+Fraction   crafting 0.15 (secondary: Cooking / First Aid × 0.35 = 0.0525) · gathering 0.15 × 0.5 = 0.075
+           · fishing 0.075 × 0.25 (off by default)
 XPForLevel player_xp_for_level (world DB)
 ```
 
@@ -157,6 +158,10 @@ over 1→450 in band this is **15.1 %** of all XP 1→80 (24.07 M) for one craft
 - *Leff ≤ player level*: a level-35 Artisan crafting skill-300 recipes gets level-35 amounts, not
   level-60. Leveling ahead of your level pays *less* in total than leveling in band.
 - Repeat green crafts are allowed (mats = effort) but pay ¼ and still push the skill toward gray.
+- *High-water mark*: each skill point pays once per character. The module stores the highest value
+  each skill ever reached (core Player settings, saved with the character) and pays only while
+  current ≥ mark, so unlearn → relearn (which also refunds the slot) pays nothing until the old peak
+  is passed. Requires `EnablePlayerSettings = 1`; otherwise profession XP fails closed (off + error).
 
 ### Worked numbers (defaults)
 
@@ -186,6 +191,8 @@ Reading it:
 levels 2 crafting + 1 gathering profession in band):
 quests 60 · kills 35 × 0.5 = 17.5 · explore 5 · crafting 2 × 15 = 30 · gathering 7.5 → total 120
 ⇒ **quests 50 %, crafting 25 %, kills 15 %, gathering 6 %, explore 4 %**, ~17 % less time to cap.
+Secondary professions are slot-free, so they pay `Secondary.Ratio` 0.35: Cooking + First Aid leveled in
+band add 2 × 15 × 0.35 ≈ 10.5 (instead of +30 at full rate) → total ≈ 130.5, crafting ≈ 31 %.
 A "master everything" player (4 crafting + 2 gathering in band at 60–80) reaches crafting ≈ 60 / 157.5
 ≈ 38 % —
 the profession path is the fastest path, by design, and still costs mats for four professions.
@@ -196,6 +203,7 @@ the profession path is the fastest path, by design, and still costs mats for fou
 |---|---|---|
 | `ProfessionXP.Enable` | 1 | master switch |
 | `ProfessionXP.Crafting.Enable` / `.Fraction` | 1 / 0.15 | crafting XP, share per profession in band |
+| `ProfessionXP.Secondary.Ratio` | 0.35 | multiplier for Cooking / First Aid crafting XP (no slot cost) |
 | `ProfessionXP.Gathering.Enable` / `.Ratio` | 1 / 0.5 | gathering XP relative to crafting |
 | `ProfessionXP.Gathering.Skills` | `182,186,393` | gathering skill lines (add Woodcutting later) |
 | `ProfessionXP.Fishing.Enable` / `.Ratio` | 0 / 0.25 | fishing XP relative to gathering |
@@ -207,14 +215,20 @@ the profession path is the fastest path, by design, and still costs mats for fou
 
 ### Implementation notes
 - **Hooks** (verified in this tree): `OnPlayerUpdateCraftingSkill` — called from
-  `Player::UpdateCraftSkill` once per successful self-cast craft, for every color including gray, before
-  the skill-up roll (create-item once per cast regardless of stack size / extra-item procs; enchant;
-  smelting; disenchant). `OnPlayerUpdateGatheringSkill` — once per node until respawn, once per skin;
-  filtered to `Gathering.Skills` because it also fires for lockpicking / prospecting / milling.
+  `Player::UpdateCraftSkill` once per successful craft, for every color including gray, before the
+  skill-up roll (create-item once per cast regardless of stack size / extra-item procs; enchant —
+  including on another player's item via trade, which pays the enchanter; smelting; disenchant).
+  `OnPlayerUpdateGatheringSkill` — once per node until respawn, once per skin; filtered
+  to `Gathering.Skills` because it also fires for lockpicking / prospecting / milling.
   `OnPlayerUpdateFishingSkill` — XP only on a real catch. `OnPlayerGiveXP` with `XPSOURCE_KILL`.
   `OnCreateItem` was rejected: it doesn't carry the skill-line ability and also fires for non-craft items.
 - Crafting XP only for skill lines of category Profession/Secondary (no conjured food / healthstones).
 - XP goes through `Player::GiveXP(xp, nullptr)`: no rested bonus, honours max level / no-XP flag.
+  Recruit-a-Friend's 3× bonus does apply (core adds it in `GiveXP` regardless of source) — accepted.
+- High-water marks: `character_settings` source `mod-profession-xp`, index = skill line id; raised in
+  `OnPlayerUpdateSkill`, in each XP handler and at login (seeds pre-existing characters).
+- `SkillChance.MiningSteps` / `SkinningSteps` should stay 0; if set, gathering XP mirrors the core's
+  `>> (skill / steps)` halving so XP per point is unchanged.
 - **Reduced mob XP lives in the module** (`ProfessionXP.Kill.Multiplier`), versioned with the rest of
   the balance, instead of `Rate.XP.Kill`.
 - No client work needed — XP is server-authoritative and the client shows it via standard XP packets.

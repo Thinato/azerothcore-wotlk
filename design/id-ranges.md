@@ -54,7 +54,7 @@ Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining
 ## Spells (`spell_dbc.ID`)
 | Range | Use |
 |---|---|
-| 100000–100199 | System / perk spells (module-driven) |
+| 100000–100199 | System / perk spells (module-driven). **Upstream AC already uses 100001 and 100099–100102** (server-only spells) — skip those |
 | 100200–100999 | Misc custom recipes (100200 = Craft Linen Cloth) |
 | 100300–100349 | Grind-relief conversion recipes (balance.md: Cure Arctic Fur, 4→1 sap upgrades, …) |
 | 101000–101999 | Upgrade-kit recipes: kits `101000 + line*12 + (tier-1)` (to 101095); catalysts `101100 + line*6 + exp*2 + kind` (to 101147) |

@@ -232,3 +232,12 @@ Format: **date — area — decision.** *Why:* reasoning.
   left maxes stuck; a missing quest would block a profession forever; a trainer without gossip shows
   only the quest window once a quest is available. Accepted: rank achievements still award at purchase
   while gated, GM `.setskill` maxes are rewritten, racial bonuses allow slightly early gate quests.
+- **2026-12-17 — Client patch — generator —** The client MPQ (`patch-enUS-4.MPQ`) is generated, never
+  hand-edited: `apps/client-patch/build_client_patch.py` merges world-DB rows with ID >= 100000
+  (`spell_dbc`, `skilllineability_dbc`, `item_template` → `Item.dbc`) into pristine extracted DBCs,
+  replacing existing IDs and appending new ones (sorted files stay sorted), and renames kit spell 47101
+  to "Apply Upgrade Kit" and enchant 3288 to "Upgrade Kit (current enchant is kept)". Upstream
+  serverside spells 100001/100099-100102 are excluded. *Why:* the DB is the single source of truth, so
+  the client can be rebuilt deterministically after every content change; base records stay
+  byte-identical. The "replace enchant?" prompt has no DBC switch (client raises it for effect 53 on an
+  enchanted item), so the enchant name is made to say the enchant is kept instead.

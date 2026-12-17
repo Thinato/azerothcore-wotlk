@@ -59,10 +59,28 @@ namespace
         SPELL_SKINNING       = 8613     // skill 393 Skinning
     };
 
+    // Gathering tools handed out with the starting profession (starting zones have no tool vendor).
+    enum StartingTools : uint32
+    {
+        ITEM_MINING_PICK    = 2901,
+        ITEM_SKINNING_KNIFE = 7005
+    };
+
+    uint32 GetToolForStartingSpell(uint32 spellId)
+    {
+        switch (spellId)
+        {
+            case SPELL_MINING:   return ITEM_MINING_PICK;
+            case SPELL_SKINNING: return ITEM_SKINNING_KNIFE;
+            default:             return 0;  // Herbalism needs no tool
+        }
+    }
+
     struct ProfessionSlotsConfig
     {
         bool Enable = true;
         bool StartingProfessionEnable = true;
+        bool StartingToolEnable = true;
         bool Announce = true;
         std::string AnnounceText = DEFAULT_ANNOUNCE;
         std::map<uint8, uint32> Schedule;               // min level -> total primary slots
@@ -98,6 +116,7 @@ namespace
     {
         sCfg.Enable = sConfigMgr->GetOption<bool>("ProfessionSlots.Enable", true);
         sCfg.StartingProfessionEnable = sConfigMgr->GetOption<bool>("ProfessionSlots.StartingProfession.Enable", true);
+        sCfg.StartingToolEnable = sConfigMgr->GetOption<bool>("ProfessionSlots.StartingTool.Enable", true);
         sCfg.Announce = sConfigMgr->GetOption<bool>("ProfessionSlots.Announce.Enable", true);
         sCfg.AnnounceText = sConfigMgr->GetOption<std::string>("ProfessionSlots.Announce.Text", DEFAULT_ANNOUNCE);
 
@@ -230,6 +249,11 @@ public:
         // line at 1/75 and its ability spells (e.g. Find Minerals). The resulting SetSkill re-runs
         // UpdateFreeProfessionSlots via OnPlayerSetSkill.
         player->learnSpell(spellId);
+
+        if (sCfg.StartingToolEnable)
+            if (uint32 const toolId = GetToolForStartingSpell(spellId))
+                if (!player->HasItemCount(toolId, 1, true))
+                    player->AddItem(toolId, 1);
     }
 
     void OnPlayerLevelChanged(Player* player, uint8 oldLevel) override

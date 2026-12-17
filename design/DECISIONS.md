@@ -265,3 +265,6 @@ Format: **date — area — decision.** *Why:* reasoning.
   (...)` for exactly the custom IDs before the `INSERT`, never `REPLACE` or a range delete, and the lint
   accepts this as the re-runnable form. *Why:* pending updates must be re-runnable, and listing the IDs
   keeps a typo from wiping stock rows.
+- **2026-12-17 — Slots / playtest —** New characters also receive their starting profession's tool (Mining Pick /
+  Skinning Knife) on first login. *Why:* playtest found no tool vendor in starting zones, so the auto-trained
+  gathering profession was unusable.

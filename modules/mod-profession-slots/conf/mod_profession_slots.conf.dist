@@ -47,6 +47,15 @@ ProfessionSlots.Announce.Text = "You can now learn another profession ({}/{})."
 ProfessionSlots.StartingProfession.Enable = 1
 
 #
+#    ProfessionSlots.StartingTool.Enable
+#        Description: Also give the gathering tool for the starting profession (Mining Pick for Mining,
+#                     Skinning Knife for Skinning; Herbalism needs none). Starting zones have no tool vendor.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ProfessionSlots.StartingTool.Enable = 1
+
+#
 #    ProfessionSlots.StartingSpell.<Class>
 #        Description: Rank-1 primary-profession skill spell taught on first login. 0 = none.
 #                     Must be the skill spell itself (SPELL_EFFECT_SKILL), not the trainer spell:

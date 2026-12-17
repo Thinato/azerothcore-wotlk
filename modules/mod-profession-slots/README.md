@@ -9,7 +9,8 @@ Level-gated primary-profession slots for the profession-focused server. Design:
    schedule (`ProfessionSlots.Schedule`): L1 = 1, L5 = 2, L20 = 3, L40 = 4, L60 = 5, L80 = 6.
    Gathering (Mining, Herbalism, Skinning) and crafting professions use the same slots.
 2. **Starting gathering profession.** On first login the class's gathering profession is taught at
-   Apprentice (skill 1/75), the same result as buying it from a trainer:
+   Apprentice (skill 1/75), the same result as buying it from a trainer. The matching gathering tool
+   (Mining Pick 2901 / Skinning Knife 7005) is added to the bags too (`ProfessionSlots.StartingTool.Enable`):
 
    | Class | Profession | Spell |
    |---|---|---|

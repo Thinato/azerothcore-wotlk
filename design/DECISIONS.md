@@ -167,3 +167,21 @@ Format: **date — area — decision.** *Why:* reasoning.
   *Why:* `InstanceSaveMgr` rounds reset periods to whole days, skips normal 5-mans and keeps its reset
   functions private. Without normal-mode binds, a group change would give a fresh instance and bypass
   the timer.
+- **2026-12-17 — Milestone gates — enforcement —** `mod-milestone-gates` enforces gates by rewriting the skill's
+  **max** (after every `SetSkill`, on login, level change and gate-quest turn-in), not by zeroing skill-up gains.
+  *Why:* `UpdateSkillPro` never passes max, so every skill-up source stops; the client shows the gate; and it leaves
+  the gain hooks to `mod-profession-xp`, which already pays 0 XP at max.
+- **2026-12-17 — Milestone gates — state —** Gate progress is the rewarded gate quest (`GetQuestRewardStatus`); no
+  characters-DB table and no gate spells (103000+ kept for mastery perks). *Why:* the quest log is already saved per
+  character; nothing to keep in sync.
+- **2026-12-17 — Milestone gates — mode —** Default `OwnMax = 0`: `max = min(stock rank max, gate, expansion cap)`;
+  stock rank max read from known rank spells. `OwnMax = 1` (designed 100-steps to 1000) waits until trainers stop
+  selling rank spells. Max never drops below the current value. *Why:* rank spells are still on trainers and no recipe
+  exists past 450, so clamping is the safe, reversible step.
+- **2026-12-17 — Milestone gates — scope —** Only gates 100 and 200 are enforced (`MilestoneGates.Gates`), matching
+  the quests that exist; secondaries (Fishing/Cooking/First Aid) have no gates yet but follow the level cap. *Why:* an
+  enforced gate without a quest would block the skill forever.
+- **2026-12-17 — Milestone gates — content —** Gate 100/200 quests for the 11 stock primaries on capital trainers
+  (SW, IF, Org, UC; JC in Exodar/Silvermoon). Fixed item lists (quests cannot express "any 5 of 25"). Gear-piece and
+  wand proofs lowered to 3; BS/Engi use their TBC partner (JC/Alchemy) for the cross-profession item until
+  Woodworking exists. *Why:* small-server balance; a missing profession cannot be a requirement.

@@ -2,7 +2,10 @@
 
 - **Tier:** 🟢 Data (gate quests, commissions, exchange quests, rewards) + 🟡 Server (skill-max steps
   of 100 and the expansion clamp — module)
-- **Status:** 🧭 Planned — designed, IDs allocated, not built
+- **Status:** 🛠️ Partly implemented — module `mod-milestone-gates` (gates + expansion clamp, code
+  complete, syntax-checked, **not yet built or tested in game**) and the gate-100/200 quests for the
+  11 stock primary professions. Gates 300+, Mastery, light gates, commissions and seals are not built.
+  See [Implementation status](#implementation-status).
 - **Depends on:** [../02-progression-and-slots.md](../02-progression-and-slots.md) (slot + XP modules);
   [content-scaling.md](content-scaling.md) (Relic Shards); [upgrade-kits.md](upgrade-kits.md);
   [../balance.md](../balance.md) (time and cost targets)
@@ -156,6 +159,69 @@ Mastery = quest **100129**, spell **103129**, tabard **100713**.
 - Seals are **BoP**: the market can sell rares, but not the floor currency.
 - Gate costs are per profession, so a mega-crafter pays them 13 times; a specialist pays them 2–3
   times and has time left to trade.
+
+## Implementation status
+
+### Module `modules/mod-milestone-gates` (built: code)
+- **Enforcement = the skill max field.** `Player::UpdateSkillPro` never raises a value past max, so
+  every skill-up source stops at the gate and the client shows the gated max. The module rewrites
+  the max in `OnPlayerSetSkill` (new profession, trainer rank, GM), `OnPlayerLogin`,
+  `OnPlayerLevelChanged` and `OnPlayerCompleteQuest` (gate quest). It never touches the skill-up
+  gain, so it coexists with `mod-profession-xp` (which pays 0 XP at max).
+- **Gate state = rewarded gate quest** (`GetQuestRewardStatus`); no characters-DB table and no gate
+  spells (103000+ stay reserved for the mastery perks).
+- **Two modes** (`MilestoneGates.OwnMax`): `0` (default) clamps the stock rank max —
+  `max = min(rank max, gate, expansion cap)` — because trainers still sell Journeyman … Grand
+  Master; `1` is the designed system (`max = min(gate, expansion cap)`, 100-steps to 1000) for when
+  trainers stop selling rank spells and recipes exist past 450.
+- Never lowers max below the current value (grandfathered characters keep their skill).
+- Config: enable, enforced gate list (`"100,200"` — only gates with quests), quest id base, skills
+  without gates (default Fishing/Cooking/First Aid, still expansion-capped), expansion schedule
+  (`1:350,58:700,68:1000`), message texts.
+- Messages: on the skill-up that reaches a gate/cap and once per login while on it ("Your
+  Blacksmithing is gated at 200. Complete 'Blacksmithing Milestone: 200' for a Blacksmithing
+  trainer…"), and on turn-in ("…can now advance to N").
+
+### Content slice — gate 100 and gate 200 (built: data)
+`data/sql/updates/pending_db_world/rev_1797531016982452401.sql` (re-runnable): 22 quests
+`<Profession> Milestone: <gate>`, `QuestLevel -1`, gate 200 needs the gate-100 quest
+(`PrevQuestID`), both need the skill at the gate (`RequiredSkillID/Points`). Gold is a required-money
+cost (`RewardMoney` negative). Givers/enders: the profession trainers of Stormwind, Ironforge,
+Orgrimmar and Undercity; Jewelcrafting: Farii (Exodar), Kalinda and Aleinia (Silvermoon). The
+trainers get the quest-giver npcflag (`| 2`).
+
+| Profession | Gate 100 (1g) | Gate 200 (5g): proof + cross-profession item |
+|---|---|---|
+| Mining | 20 Copper Ore | 15 Tin Ore, 15 Iron Ore + Heavy Grinding Stone (BS) |
+| Herbalism | 10 Peacebloom, 10 Silverleaf | 15 Kingsblood, 15 Liferoot + Healing Potion (Alch) |
+| Skinning | 20 Light Leather | 15 Medium, 15 Heavy Leather + Medium Armor Kit (LW) |
+| Blacksmithing | 5 Coarse Grinding Stone | 3 Green Iron Bracers + Ring of Silver Might (JC*) |
+| Leatherworking | 5 Embossed Leather Gloves | 5 Heavy Armor Kit + Bolt of Silk Cloth (Tail) |
+| Tailoring | 5 Reinforced Linen Cape | 3 Silk Headband + Mana Potion (Alch) |
+| Engineering | 5 Coarse Dynamite | 5 Iron Grenade + Healing Potion (Alch*) |
+| Jewelcrafting | 5 Bronze Setting | 5 Mithril Filigree + Bronze Tube (Engi) |
+| Enchanting | 3 Lesser Magic Wand | 3 Lesser Mystic Wand + Woolen Bag (Tail) |
+| Alchemy | 5 Lesser Healing Potion | 5 Greater Healing Potion + Ring of Silver Might (JC) |
+| Inscription | 5 Scroll of Stamina II | 5 Scroll of Strength III + Lesser Mana Potion (Alch) |
+
+\* Woodworking (the Classic partner of BS and Engineering) is not playable yet; the gate uses the
+profession's TBC partner (JC / Alchemy) until it is.
+
+Proof items are trainer-taught recipes whose yellow skill lies in the band's top ~25 (75–99 /
+170–199), checked against the extracted `Spell.dbc` + `SkillLineAbility.dbc`. Balance lightening
+(small server): enchanting wands and the gear-piece proofs (Green Iron Bracers, Silk Headband) ask
+**3** instead of 5 because each costs 6–15 bars/bolts; Blacksmithing gate 100 uses a cheap reagent
+craft. The quest has one fixed list, not "any 5 of 25" (quest tables cannot express alternatives).
+
+### Remaining
+- Gates 300–900 and Mastery (rares, Relic Shards, Artisan's Seals) — needs the items 100600+ /
+  100700 and the shard drops; then add the gates to `MilestoneGates.Gates`.
+- Light gates for Cooking / First Aid / Fishing (currently excluded from gates, still level-capped).
+- Commissions (100200–100359), exchange quests (100400–100499), Artisan's Seal item (100700),
+  tabards (100701–100716) and mastery perk spells.
+- Woodcutting / Woodworking gates once the skill lines exist (the module already knows 900/901).
+- Trainers still sell stock rank spells; removing them is the switch to `OwnMax = 1`.
+- In-game test: gate hold at 100 with Journeyman, turn-in raises to 150, level 58 lifts 350.
 
 ## Acceptance criteria
 - [ ] A new profession caps at 100 until its first gate quest is done.

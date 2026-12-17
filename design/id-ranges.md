@@ -66,7 +66,7 @@ Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining
 ## Quests (`quest_template.ID`)
 | Range | Use |
 |---|---|
-| 100000–100159 | Gate quests: `100000 + prof*10 + g` |
+| 100000–100159 | Gate quests: `100000 + prof*10 + g` — **in use:** g 0–1 (gates 100, 200) for prof 0, 1, 2, 5, 6, 7, 9, 10, 11, 12, 13 (22 quests, `rev_1797531016982452401.sql`) |
 | 100200–100359 | Commission quests (repeatable): `100200 + prof*10 + band` (band 0–9) |
 | 100400–100499 | Exchange quests (seals → rares, shards → essences), repeatable |
 | 100500–100999 | Reserved (milestone/economy quests) |

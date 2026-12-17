@@ -1,0 +1,95 @@
+[worldserver]
+
+########################################
+# mod-milestone-gates configuration
+########################################
+#
+#    MilestoneGates.Enable
+#        Description: Enable milestone gates. A profession skill cannot pass a gate (100, 200, ...)
+#                     until the gate quest for that profession and gate is rewarded, and it cannot
+#                     pass the expansion cap for the character's level (see below).
+#                     Design: design/features/milestone-gates.md
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled, stock skill max values; already-clamped maxes stay as saved
+#                          until the next trainer rank or .setskill rewrites them)
+
+MilestoneGates.Enable = 1
+
+#
+#    MilestoneGates.Gates
+#        Description: Comma-separated gate skill values that are enforced. Valid: multiples of 100
+#                     from 100 to 900. Only list gates whose quests exist in the world DB, or the
+#                     skill is blocked at that gate forever. The shipped content slice has the
+#                     gate-100 and gate-200 quests for the 11 stock primary professions.
+#        Default:     "100,200"
+
+MilestoneGates.Gates = "100,200"
+
+#
+#    MilestoneGates.QuestBase
+#        Description: Gate quest id = QuestBase + prof * 10 + (gate / 100 - 1). The profession
+#                     index `prof` is fixed in design/id-ranges.md (0 Mining, 1 Herbalism,
+#                     2 Skinning, 3 Woodcutting, 4 Fishing, 5 Blacksmithing, 6 Leatherworking,
+#                     7 Tailoring, 8 Woodworking, 9 Engineering, 10 Jewelcrafting, 11 Enchanting,
+#                     12 Alchemy, 13 Inscription, 14 Cooking, 15 First Aid).
+#                     Example: Blacksmithing gate 200 = 100051.
+#        Default:     100000
+
+MilestoneGates.QuestBase = 100000
+
+#
+#    MilestoneGates.ExcludedSkills
+#        Description: Comma-separated skill ids with no gates. They still follow the expansion cap.
+#                     Default excludes the secondary professions Fishing (356), Cooking (185) and
+#                     First Aid (129): their "light gate" quests are not built yet.
+#        Default:     "356,185,129"
+
+MilestoneGates.ExcludedSkills = "356,185,129"
+
+#
+#    MilestoneGates.ExpansionCap.Enable
+#        Description: Clamp every profession's max skill by character level.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled, only gates limit the max)
+#
+#    MilestoneGates.ExpansionCap.Schedule
+#        Description: Comma-separated "level:cap" pairs. A character uses the cap of the highest
+#                     listed level it has reached.
+#        Default:     "1:350,58:700,68:1000"
+
+MilestoneGates.ExpansionCap.Enable = 1
+MilestoneGates.ExpansionCap.Schedule = "1:350,58:700,68:1000"
+
+#
+#    MilestoneGates.OwnMax
+#        Description: Who sets the max skill value.
+#        Default:     0 - (Clamp: max = min(stock rank max, gate cap, expansion cap). Trainers keep
+#                         selling Journeyman ... Grand Master; a rank only raises the max as far
+#                         as the gates allow. Use this while stock rank spells are on trainers.)
+#                     1 - (Own: max = min(gate cap, expansion cap); rank spells no longer matter.
+#                         Steps of 100 up to 1000 as designed. Use once trainers stop selling
+#                         the rank spells and recipes exist past 450.)
+
+MilestoneGates.OwnMax = 0
+
+#
+#    MilestoneGates.Message.Enable
+#        Description: Tell the player when a skill reaches a gate or the expansion cap (on the
+#                     skill-up that reaches it and once per login), and when a gate opens.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+#
+#    MilestoneGates.Message.Gate
+#        Description: Text at a gate. {0} = profession, {1} = gate, {2} = gate quest title.
+#
+#    MilestoneGates.Message.Expansion
+#        Description: Text at the expansion cap. {0} = profession, {1} = cap, {2} = level that
+#                     lifts it.
+#
+#    MilestoneGates.Message.Unlock
+#        Description: Text when a gate quest is turned in. {0} = profession, {1} = new max.
+
+MilestoneGates.Message.Enable = 1
+MilestoneGates.Message.Gate = "Your {0} is gated at {1}. Complete '{2}' for a {0} trainer to advance further."
+MilestoneGates.Message.Expansion = "Your {0} is capped at {1} until you reach level {2}."
+MilestoneGates.Message.Unlock = "Your {0} can now advance to {1}."

@@ -277,7 +277,7 @@ Format: **date — area — decision.** *Why:* reasoning.
   playtest — the auto-trained gathering profession plus crates fill the 16-slot backpack within the first
   levels; an early bag tied to the first "go to town" quest fixes it without a vendor trip.
 - **2026-12-18 — Enhancement tooltip tags (interim) —** The enhancement step shows in the item tooltip as a
-  colored line ("Masterful (upgrade 3/8)") from text-only SpellItemEnchantment records 100000–100007 (server
+  colored line (now "Masterful: +16% stats, +8% damage" — owner asked for the bonus instead of "x/8"; weapon / armor / other record sets 100000–100023) from text-only SpellItemEnchantment records 100000–100007 (server
   table + client patch) that `mod-item-enhancements` writes into enchant slot 11 (`PROP_ENCHANTMENT_SLOT_4`)
   on each step change and at login. *Why:* owner playtest — after a kit only the chat said what happened. An
   AddOn can't tell item instances apart in 3.3.5 (links carry no GUID), while an enchant field travels with

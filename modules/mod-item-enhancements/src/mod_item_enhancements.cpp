@@ -78,10 +78,20 @@ namespace
     constexpr uint8 MAX_KIT_TIER = 11;
     constexpr uint8 MAX_PROP_SLOTS = PROP_ENCHANTMENT_SLOT_4 - PROP_ENCHANTMENT_SLOT_0 + 1;
 
-    // Tooltip tag: a text-only SpellItemEnchantment (world.spellitemenchantment_dbc + client patch) per step,
-    // stored in the item's last random-property slot, which no random property and one random suffix use.
+    // Tooltip tag: a text-only SpellItemEnchantment (world.spellitemenchantment_dbc + client patch) per step and
+    // item kind, stored in the item's last random-property slot, which no random property and one random
+    // suffix use. Kind k, step N is TAG_ENCHANT_FIRST + k * MAX_STEP + N - 1. The text carries the default
+    // percent curves, so a config change to the curves needs new records too.
     constexpr EnchantmentSlot TAG_ENCHANT_SLOT = PROP_ENCHANTMENT_SLOT_4;
-    constexpr uint32 TAG_ENCHANT_FIRST = 100000; // step 1; step N is TAG_ENCHANT_FIRST + N - 1
+    constexpr uint32 TAG_ENCHANT_FIRST = 100000;
+
+    enum TagKind : uint8
+    {
+        TAG_WEAPON = 0, // "+X% stats, +Y% damage"
+        TAG_ARMOR  = 1, // "+X% stats, +Y% armor" (armor and shields)
+        TAG_OTHER  = 2, // "+X% stats"
+        MAX_TAG_KIND
+    };
     constexpr char const* DEFAULT_STEP_PERCENTS = "5,10,16,22,26,32,40,48";
     constexpr char const* DEFAULT_WEAPON_DAMAGE_PERCENTS = "3,5,8,11,15,19,24,30";
     constexpr char const* DEFAULT_ARMOR_PERCENTS = "3,5,8,11,13,16,20,24";
@@ -607,7 +617,15 @@ namespace
 
     bool IsTagEnchant(uint32 enchantId)
     {
-        return enchantId >= TAG_ENCHANT_FIRST && enchantId < TAG_ENCHANT_FIRST + MAX_STEP;
+        return enchantId >= TAG_ENCHANT_FIRST && enchantId < TAG_ENCHANT_FIRST + MAX_TAG_KIND * MAX_STEP;
+    }
+
+    TagKind GetTagKind(ItemTemplate const* proto)
+    {
+        if (proto->Class == ITEM_CLASS_WEAPON)
+            return TAG_WEAPON;
+
+        return (proto->Armor || proto->Block) ? TAG_ARMOR : TAG_OTHER;
     }
 
     // Writes the tooltip tag of a step into the item (saved with the inventory). Leaves the slot alone if a
@@ -618,7 +636,8 @@ namespace
         if (current && !IsTagEnchant(current))
             return;
 
-        uint32 const wanted = step ? TAG_ENCHANT_FIRST + std::min(step, MAX_STEP) - 1 : 0;
+        uint32 const wanted = step ?
+            TAG_ENCHANT_FIRST + GetTagKind(item->GetTemplate()) * MAX_STEP + std::min(step, MAX_STEP) - 1 : 0;
         if (current != wanted)
             item->SetEnchantment(TAG_ENCHANT_SLOT, wanted, 0, 0);
     }

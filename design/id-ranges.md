@@ -72,7 +72,7 @@ Stock rows top out at 3883.
 
 | Range | Use | Source |
 |---|---|---|
-| 100000–100007 | Enhancement tooltip tags, step 1–8 (text only, no effects) | `mod-item-enhancements`, `rev_1797648019613667077.sql` |
+| 100000–100023 | Enhancement tooltip tags, step 1–8 × weapon / armor / other (text only, no effects) | `mod-item-enhancements`, `rev_1797648019613667077.sql` |
 
 ## Skill lines
 | ID | Skill |

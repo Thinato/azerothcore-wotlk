@@ -129,7 +129,7 @@ Module `modules/mod-item-enhancements` (README there has the details).
   **enhancement** armor/block of the disarmed weapon or shield until the disarm ends (base armor stays).
 - **Testing:** `.enhance info` (any player: equipped and bag steps), `.enhance set <slot> <step>` (GM).
 - **Tooltip tag (interim, 2026-12-18):** the step shows as a colored line in the item tooltip
-  ("Masterful (upgrade 3/8)"), from a text-only enchant (100000–100007) that the module writes into
+  ("Masterful: +16% stats, +8% damage"; weapons show damage, armor and shields armor, the rest stats only), from a text-only enchant (100000–100023) that the module writes into
   enchant slot 11 (`PROP_ENCHANTMENT_SLOT_4`) on every step change and at login. It sits with the stat lines,
   not under the name, and the tooltip's stat numbers stay the base values (the character sheet shows the
   real totals). Items with the one random suffix that uses slot 11 get no tag.

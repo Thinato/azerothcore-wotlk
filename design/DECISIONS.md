@@ -271,7 +271,8 @@ Format: **date — area — decision.** *Why:* reasoning.
 - **2026-12-17 — Playtest feedback — grey drops stay —** Mob loot keeps its grey / vendor-trash drops; the
   quest reward rework only removes gear from quest rewards. *Why:* owner playtest found they give a good
   early-game money boost that pays for training and tools while quests pay crates.
-- **2026-12-18 — Starter bags —** A Peon's Burden (2161, Razor Hill, Innkeeper Grosk) rewards a Small Brown
-  Pouch (6 slots) instead of its bread/water choice, pinned in `custom_quest_reward_exempt`. *Why:* owner
+- **2026-12-18 — Starter bags —** Every starting zone's first "go to town" delivery quest (8, 1656, 2158, 2159,
+  2160, 2161, 8350, 9314 — e.g. A Peon's Burden to Innkeeper Grosk) rewards a Small Brown Pouch (6 slots)
+  instead of its 5x food / 5x water choice, pinned in `custom_quest_reward_exempt`. *Why:* owner
   playtest — the auto-trained gathering profession plus crates fill the 16-slot backpack within the first
   levels; an early bag tied to the first "go to town" quest fixes it without a vendor trip.

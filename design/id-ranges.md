@@ -67,6 +67,13 @@ Upgrade-kit recipes in use: `101000 + line*12 + 0..4` for lines 0–3 and 5–7 
 Borrowed Blizzard spell: **47101** "Test Riding Crop Enchant" is the use spell of every upgrade kit; it is
 bound to `spell_item_enhancement_kit` in `spell_script_names`. Do not give it to any other item.
 
+## Spell item enchantments (`spellitemenchantment_dbc.ID`)
+Stock rows top out at 3883.
+
+| Range | Use | Source |
+|---|---|---|
+| 100000–100007 | Enhancement tooltip tags, step 1–8 (text only, no effects) | `mod-item-enhancements`, `rev_1797648019613667077.sql` |
+
 ## Skill lines
 | ID | Skill |
 |---|---|

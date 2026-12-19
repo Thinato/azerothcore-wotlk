@@ -77,6 +77,11 @@ namespace
     constexpr uint8 MAX_REGULAR_STEP = 4;
     constexpr uint8 MAX_KIT_TIER = 11;
     constexpr uint8 MAX_PROP_SLOTS = PROP_ENCHANTMENT_SLOT_4 - PROP_ENCHANTMENT_SLOT_0 + 1;
+
+    // Tooltip tag: a text-only SpellItemEnchantment (world.spellitemenchantment_dbc + client patch) per step,
+    // stored in the item's last random-property slot, which no random property and one random suffix use.
+    constexpr EnchantmentSlot TAG_ENCHANT_SLOT = PROP_ENCHANTMENT_SLOT_4;
+    constexpr uint32 TAG_ENCHANT_FIRST = 100000; // step 1; step N is TAG_ENCHANT_FIRST + N - 1
     constexpr char const* DEFAULT_STEP_PERCENTS = "5,10,16,22,26,32,40,48";
     constexpr char const* DEFAULT_WEAPON_DAMAGE_PERCENTS = "3,5,8,11,15,19,24,30";
     constexpr char const* DEFAULT_ARMOR_PERCENTS = "3,5,8,11,13,16,20,24";
@@ -600,6 +605,52 @@ namespace
         return true;
     }
 
+    bool IsTagEnchant(uint32 enchantId)
+    {
+        return enchantId >= TAG_ENCHANT_FIRST && enchantId < TAG_ENCHANT_FIRST + MAX_STEP;
+    }
+
+    // Writes the tooltip tag of a step into the item (saved with the inventory). Leaves the slot alone if a
+    // random suffix uses it: the step still works, the tooltip just has no tag.
+    void SyncTag(Item* item, uint8 step)
+    {
+        uint32 const current = item->GetEnchantmentId(TAG_ENCHANT_SLOT);
+        if (current && !IsTagEnchant(current))
+            return;
+
+        uint32 const wanted = step ? TAG_ENCHANT_FIRST + std::min(step, MAX_STEP) - 1 : 0;
+        if (current != wanted)
+            item->SetEnchantment(TAG_ENCHANT_SLOT, wanted, 0, 0);
+    }
+
+    void SyncTags(Player* player)
+    {
+        auto sync = [](Item* item)
+        {
+            if (item)
+                SyncTag(item, GetStep(item));
+        };
+
+        for (uint8 slot = EQUIPMENT_SLOT_START; slot < BANK_SLOT_BAG_END; ++slot)
+            sync(player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+
+        for (uint8 slot = KEYRING_SLOT_START; slot < CURRENCYTOKEN_SLOT_END; ++slot)
+            sync(player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+
+        auto syncBag = [&sync, player](uint8 bagSlot)
+        {
+            if (Bag* bag = player->GetBagByPos(bagSlot))
+                for (uint32 i = 0; i < bag->GetBagSize(); ++i)
+                    sync(bag->GetItemByPos(uint8(i)));
+        };
+
+        for (uint8 bagSlot = INVENTORY_SLOT_BAG_START; bagSlot < INVENTORY_SLOT_BAG_END; ++bagSlot)
+            syncBag(bagSlot);
+
+        for (uint8 bagSlot = BANK_SLOT_BAG_START; bagSlot < BANK_SLOT_BAG_END; ++bagSlot)
+            syncBag(bagSlot);
+    }
+
     // Changes the step of an item in memory, re-applying its mods if it is worn so stats follow at once.
     // SaveStep() persists it.
     void SetStep(Player* player, Item* item, uint8 step, uint8 line, uint8 tier)
@@ -618,6 +669,8 @@ namespace
             else
                 sEnhancements.erase(guid);
         }
+
+        SyncTag(item, step);
 
         if (reapply)
             player->_ApplyItemMods(item, slot, true);
@@ -746,9 +799,16 @@ public:
             PLAYERHOOK_ON_CUSTOM_SCALING_STAT_VALUE_BEFORE,
             PLAYERHOOK_ON_APPLY_ITEM_MODS_BEFORE,
             PLAYERHOOK_ON_APPLY_ENCHANTMENT_ITEM_MODS_BEFORE,
-            PLAYERHOOK_ON_APPLY_WEAPON_DAMAGE
+            PLAYERHOOK_ON_APPLY_WEAPON_DAMAGE,
+            PLAYERHOOK_ON_LOGIN
         })
     {
+    }
+
+    // Adds or fixes tooltip tags on items enhanced before tags existed or changed while offline.
+    void OnPlayerLogin(Player* player) override
+    {
+        SyncTags(player);
     }
 
     // Fires at the top of _ApplyItemBonuses (once per equip / unequip) and again from _ApplyWeaponDamage

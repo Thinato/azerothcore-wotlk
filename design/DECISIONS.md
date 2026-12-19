@@ -276,3 +276,11 @@ Format: **date — area — decision.** *Why:* reasoning.
   instead of its 5x food / 5x water choice, pinned in `custom_quest_reward_exempt`. *Why:* owner
   playtest — the auto-trained gathering profession plus crates fill the 16-slot backpack within the first
   levels; an early bag tied to the first "go to town" quest fixes it without a vendor trip.
+- **2026-12-18 — Enhancement tooltip tags (interim) —** The enhancement step shows in the item tooltip as a
+  colored line ("Masterful (upgrade 3/8)") from text-only SpellItemEnchantment records 100000–100007 (server
+  table + client patch) that `mod-item-enhancements` writes into enchant slot 11 (`PROP_ENCHANTMENT_SLOT_4`)
+  on each step change and at login. *Why:* owner playtest — after a kit only the chat said what happened. An
+  AddOn can't tell item instances apart in 3.3.5 (links carry no GUID), while an enchant field travels with
+  the item, shows wherever the client draws the tooltip, and needs no AddOn. Slot 11 is unused by all 2012
+  random properties and by 94 of 95 random suffixes (those items simply get no tag); permanent, temporary and
+  gem enchants never touch it. The design's "under the name" tag stays the long-term goal.

@@ -184,6 +184,7 @@ def build(args):
     spell_cols = table_columns(args, "spell_dbc")
     sla_cols = table_columns(args, "skilllineability_dbc")
     item_cols = [(c, "int") for c in ITEM_COLUMNS]
+    sie_cols = table_columns(args, "spellitemenchantment_dbc")
     excluded = ",".join(str(i) for i in sorted(UPSTREAM_SERVERSIDE_SPELLS))
     sources = {
         "Spell.dbc": (spell_cols, fetch(args, "spell_dbc", spell_cols,
@@ -191,7 +192,8 @@ def build(args):
         "SkillLineAbility.dbc": (sla_cols, fetch(args, "skilllineability_dbc", sla_cols,
                                                  f"ID >= {CUSTOM_MIN_ID}")),
         "Item.dbc": (item_cols, fetch(args, "item_template", item_cols, f"entry >= {CUSTOM_MIN_ID}")),
-        "SpellItemEnchantment.dbc": (None, []),
+        "SpellItemEnchantment.dbc": (sie_cols, fetch(args, "spellitemenchantment_dbc", sie_cols,
+                                                     f"ID >= {CUSTOM_MIN_ID}")),
     }
     result = {}
     for name, (columns, rows) in sources.items():
@@ -298,6 +300,12 @@ def spot_print(staged):
             print(f"    item {iid}: MISSING")
     v = struct.unpack(f"<{sie.fields}I", sies[KIT_ENCHANT])
     print(f"    enchant {KIT_ENCHANT}: '{sie.get_string(v[ENCHANT_NAME_ENUS])}', effects {v[2:5]}")
+    for eid in (100000, 100007):
+        if eid in sies:
+            v = struct.unpack(f"<{sie.fields}I", sies[eid])
+            print(f"    enchant {eid}: '{sie.get_string(v[ENCHANT_NAME_ENUS])}', effects {v[2:5]}")
+        else:
+            print(f"    enchant {eid}: MISSING")
 
 
 # --- MPQ hash-table check (Blizzard algorithm, independent of smpq) ---------------------------------

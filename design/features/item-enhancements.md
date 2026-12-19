@@ -128,8 +128,12 @@ Module `modules/mod-item-enhancements` (README there has the details).
 - **Known quirk (accepted):** disarm runs the core's weapon-damage removal, which also removes the
   **enhancement** armor/block of the disarmed weapon or shield until the disarm ends (base armor stays).
 - **Testing:** `.enhance info` (any player: equipped and bag steps), `.enhance set <slot> <step>` (GM).
-- **Pending:** client tag (the module does not yet send the step via addon message), enchantment
-  enhancements (deferred).
+- **Tooltip tag (interim, 2026-12-18):** the step shows as a colored line in the item tooltip
+  ("Masterful (upgrade 3/8)"), from a text-only enchant (100000–100007) that the module writes into
+  enchant slot 11 (`PROP_ENCHANTMENT_SLOT_4`) on every step change and at login. It sits with the stat lines,
+  not under the name, and the tooltip's stat numbers stay the base values (the character sheet shows the
+  real totals). Items with the one random suffix that uses slot 11 get no tag.
+- **Pending:** tag under the item name (AddOn), enchantment enhancements (deferred).
 
 ## Tuning knobs
 - Stat magnitude curve per tier.
@@ -139,7 +143,9 @@ Module `modules/mod-item-enhancements` (README there has the details).
 ## Acceptance criteria
 - [ ] Applying a kit advances the item's enhancement count and adds stats — **always successfully**. *(implemented server-side; not yet built or tested in game)*
 - [ ] A **colored tag** ("Masterful", …) shows **under** the item name, encoding the count via base/`+`.
-- [ ] Enhancements **stack** with enchant + temp enchant + gems (no slot conflict). *(by design: no slot is used; untested in game)*
+  *(interim: colored tooltip line from enchant slot 11; not under the name yet)*
+- [ ] Enhancements **stack** with enchant + temp enchant + gems (no slot conflict). *(stats need no slot; the
+  tooltip tag uses slot 11, which permanent, temporary and gem enchants never touch; untested in game)*
 - [ ] Godly/Mythical require **rare materials**, not regular kits. *(module enforces catalysts; catalyst items not built)*
 - [ ] Bind state is **unchanged** by enhancing. *(the module never touches binding)*
 

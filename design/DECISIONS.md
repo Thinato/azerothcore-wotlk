@@ -284,3 +284,21 @@ Format: **date — area — decision.** *Why:* reasoning.
   the item, shows wherever the client draws the tooltip, and needs no AddOn. Slot 11 is unused by all 2012
   random properties and by 94 of 95 random suffixes (those items simply get no tag); permanent, temporary and
   gem enchants never touch it. The design's "under the name" tag stays the long-term goal.
+- **2026-12-19 — Dungeon loot rework, phase 1 —** Built in `rev_1797650962606462106.sql`.
+  (1) **Themed trash mats:** 5-player dungeon trash (spawned only in 5-man maps, rank 0/1, attackable,
+  no npcflag, not a boss) of two families drops its crate tier's base mats: **Miner** = trogg/kobold models, earth/fire elementals (elemental type
+  with an earth/fire/stone/golem model or name), all giants and all mechanicals; **Herbalist** = plant
+  models (lasher, treant/ancient, bog beast, fungal giant/monster). Humanoids, undead, beasts and dragonkin
+  get nothing extra. Elites roll 35% for 1–2 base mats + 2% for one crate rare; **non-elite swarm adds 12% +
+  1%** (Whip Lashers, Crystalline Frayers, ...). Tier = crate band of the mob level (Classic), T6 for TBC
+  maps, T7 for WotLK maps. (2) **Relic Shards** 100600 / 100602 / 100604 (rare, BoP, stack 100, no vendor
+  value, enchanting-shard icons) drop from every boss of their expansion: 1, 2 from the final boss
+  (`lastEncounterDungeon`), +1 on heroic, plus one profession crate (random of the 6 playable families) at
+  100%. Bosses = `instance_encounters` kill credits of 5-man maps + a hand list (spell-credit kills, all 6
+  Violet Hold portal bosses, Commander Kolurg); chest-loot encounters get the same rows in their chests. Boss
+  gear drops stay (**open owner decision**). (3) **Relic Exchange** quests 100401–100407 (repeatable, 1 shard →
+  choice of 6 crates of one tier) at the eight capital cloth quartermasters (T1–T5), Nakodu in Shattrath (T6)
+  and Archmage Alvareaux in Dalaran (T7); pinned in `custom_quest_reward_exempt`. *Why:* owner playtest —
+  Ragefire Chasm trash gave nothing worth fighting for; the owner chose themed mats plus Relic Shards, and the
+  exchange makes shards useful from the first run, before gates and catalysts exist. The non-elite rate
+  keeps add-heavy wings (Dire Maul East: 134 Whip Lashers) near the other dungeons.

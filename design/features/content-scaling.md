@@ -2,7 +2,9 @@
 
 - **Tier:** 🟡 Server (fixed retune / constant multiplier) + 🟢 Data (loot/recipes)
 - **Status:** 🟡 Difficulty, raid cap and 4h reset built in `modules/mod-content-scaling` (not yet
-  built/playtested). Loot rework (mats + tokens) still 🧭 Planned.
+  built/playtested). Loot rework **phase 1** (trash mats, Relic Shards, boss crates, Relic Exchange)
+  ✅ built in `data/sql/updates/pending_db_world/rev_1797650962606462106.sql`; phase 2 (DE mats, gear
+  removal, Essences) 🧭 Planned.
 - **Depends on:** enhancement + crafting systems; [mob-tiers.md](mob-tiers.md)
 
 ## Goal
@@ -187,7 +189,7 @@ All of these are **starting constants for playtest**. Change them in the conf, n
 - Find scripted encounters that set health themselves or need 10/25 players (tank swaps, soaks,
   shared-health bosses). Add each to `ContentScaling.ExcludeEntries`, give it a map override, or fix it
   with a per-encounter script.
-- Loot rework (Relic Shards / Essences + disenchant mats): data work, not started.
+- Loot rework phase 2 (Essences, disenchant-equivalent mats, boss gear removal): see "Loot rework phase 1".
 - Cosmetic: the client lockout panel shows the core's reset times (3 days for normal, daily or weekly for
   heroic and raid), not the 4-hour cycle.
 - A wipe during the grace window counts as empty: once everyone releases, the instance resets before
@@ -202,7 +204,63 @@ All of these are **starting constants for playtest**. Change them in the conf, n
 - Server config: add `Instance.IgnoreRaid = 1` to `design/server-config.md`.
 
 ## Data / loot 🟢
-- Rework boss loot to **mats (+ tokens)**; remove gear drops.
+- Rework boss loot to **mats (+ tokens)**; remove gear drops. Phase 1 built (below); gear removal is open.
+
+### Loot rework phase 1 (built)
+Owner playtest: Ragefire Chasm trash gave nothing worth fighting for. Built as one generated migration,
+`data/sql/updates/pending_db_world/rev_1797650962606462106.sql` (data only; existing loot rows
+untouched, every DELETE names custom ids).
+
+**Themed trash mats.** Trash = spawned only in 5-player dungeon maps (Map.dbc instance type 1), rank 0/1,
+not a boss or a boss's heroic template, attackable (no non-attackable / immune-to-PC / not-selectable unit
+flag), no npcflag, no trigger/civilian flag, not a vehicle. Templates whose lootid is shared with anything
+that does not qualify the same way are skipped. Families (deliberately narrow, no double dipping):
+
+| Family | Creatures |
+|---|---|
+| Miner (ore + stone, crate gems) | trogg / kobold models; earth / fire / stone / golem elementals; giants; mechanicals |
+| Herbalist (herbs, crate rares) | plant models: lasher, treant / ancient, bog beast, fungal giant (checked first) |
+
+- **Contents:** reference `9100000 + family*10 + tier` = one of the crate tier's base mats (weighted like
+  the crate's base counts), 1–2; reference `9100100 + family*10 + tier` = one item from the crate's rare
+  pool (same relative odds), 1. Herbalist T1 has no rare pool, so no rare roll.
+- **Rates:** elites 35% base + 2% rare (≈ 0.55 mats per kill); non-elite swarm adds 12% + 1%.
+- **Tier:** Classic = crate band of the mob's max level (≤15 T1, ≤30 T2, ≤40 T3, ≤50 T4, else T5);
+  TBC maps T6; WotLK maps T7. Heroic templates copy their normal template's rows.
+- **Expected per full clear** (themed mats / gem-rares): Ragefire Chasm 29 / 1.1 (3 trash entries);
+  Wailing Caverns 22 / 1.0; Uldaman 52 / 2.0; Gnomeregan 89 / 3.4; Maraudon 70 / 2.7; BRD 53 / 2.0;
+  Dire Maul (all wings) 92 / 3.9; Underbog 15; Botanica 10; Nexus 17; Halls of Stone 16; Halls of
+  Lightning 12. Humanoid/undead dungeons get none (they drop cloth). Native cloth is far above the
+  balance.md "~40 trash mats" already (RFC ≈ 110 Linen on a full clear), so the cap on trash mats is the
+  4-hour reset, not the drop table.
+
+**Relic Shards and boss crates.** Items 100600 Azerothian / 100602 Outland / 100604 Northrend Relic Shard:
+class 7/11 (Trade Goods, Other), rare, **BoP** (dungeon token, cannot be bought from other players), stack
+100, no vendor value, enchanting-shard icons (Large Brilliant / Large Prismatic / Dream Shard displays).
+- Every dungeon boss drops **1 shard of its map's expansion, 2 from the final boss, +1 on heroic**, and
+  **one profession crate** at 100% (reference `9100200 + tier`: one of the 6 playable families, equal
+  odds, Woodcutter withheld). Crate tier = Classic band of the boss level; T6 TBC, T7 WotLK.
+- **Bosses:** `instance_encounters` kill credits (`DungeonEncounter.dbc` maps them to 5-man maps; heroic
+  credits are folded to the normal template). **Final boss** = `lastEncounterDungeon` ≠ 0 (the LFG
+  wing end, so Scarlet Monastery, Dire Maul, Maraudon, BRD and BRS have one per wing). Heroic-only bosses
+  (Anzu, Yor, Porung, Eck, Amanitar, Stoutbeard/Kolurg) get the heroic count.
+- **Added by hand:** spell-credit kills The Prophet Tharon'ja and The Black Knight; all 6 Violet Hold
+  portal bosses (DBC credits only Erekem and Moragg); Commander Kolurg. **Chests** get the rows instead:
+  Reinforced Fel Iron Chest (Vazruden, whose normal/heroic share one lootid), Dark Runed Chest
+  (Mal'Ganis), Tribunal Chest, Champion's / Eadric's / Confessor's Cache, The Captain's Chest (HoR).
+- **Skipped:** Ring of Law (credit is the announcer Grimstone; the arena boss is random); rank-3 or
+  instance-bind creatures that are not encounters (event NPCs: Medivh, Lich King, Sylvanas, the Pinnacle
+  kings, Nefarius, holiday Apothecary Hummel); Drakkari Colossus is neither trash nor boss (its encounter
+  credit is the Elemental).
+- **Shards per normal run:** RFC 5, Deadmines 8, Uldaman 8, Ramparts 4 (2 + chest), Utgarde Keep 4 (heroic 7) —
+  balance.md wants 10–12 per hour at ~25-minute runs.
+- **Boss gear drops are kept** — removing them is an open owner decision (needs the DE-mat replacement).
+
+**Relic Exchange** (early use for shards): repeatable quests 100401–100407 = tier 1–7, turn in 1 shard
+for a choice of the 6 playable crates of that tier. T1–T5 cost an Azerothian shard (levels 1–15, 10–30,
+25–40, 35–50, 45+) at the eight capital cloth quartermasters; T6 an Outland shard (58+) at Nakodu, Lower City
+Quartermaster, Shattrath; T7 a Northrend shard (68+) at Archmage Alvareaux, Kirin Tor Quartermaster,
+Dalaran (both got the quest-giver flag). No XP or money. Pinned in `custom_quest_reward_exempt`.
 - Map which mats each **mob tier** drops → the top recipe/enhancement tiers (see
   [mob-tiers.md](mob-tiers.md)).
 

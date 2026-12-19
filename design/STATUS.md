@@ -15,6 +15,7 @@ Tracking lives in beads (`bd list` — epic `ac-3bf`); decisions in [DECISIONS.m
 | Fixed instance scaling, raid cap 5, 4h reset | `modules/mod-content-scaling` | ✅ compiles, reviewed, fixes applied |
 | Milestone gates (mechanism + gate 100/200 quests) | `modules/mod-milestone-gates` + `rev_1797531016982452401.sql` | ✅ compiles, reviewed, fixes applied |
 | Item enhancements + first kit slice | `modules/mod-item-enhancements` | ✅ compiles, reviewed, fixes + rebalance applied |
+| Dungeon loot rework phase 1 (themed trash mats, Relic Shards + crate from every boss, Relic Exchange quests) | `pending_db_world/rev_1797650962606462106.sql` | ✅ applied twice (idempotent), stock loot checksum unchanged; not playtested |
 | Design: balance model, upgrade-kit catalog, milestone gates | `balance.md`, `features/*` | ✅ |
 
 **Server smoke test passed (2026-12-17):** worldserver boots with all 5 modules, the DB updater applies
@@ -47,7 +48,7 @@ from `etc/modules/*.conf.dist` after `ninja install`.
 - Profession UI AddOn (🔴 client) · Woodcutting/Woodworking skill lines (🔴 client DBC)
 - Raised skill cap 1000 client display · mob tier portrait borders (🔴)
 - Milestone gates 300–1000, commissions / Artisan's Seals
-- Boss loot → crafting mats (content-scaling loot pass)
+- Boss loot → crafting mats, phase 2 (DE mats, gear removal, Essences; content-scaling loot pass)
 - 2× skill gain above 350 (balance.md, awaiting sign-off)
 - Bulk recipe pipeline ("every item craftable")
 

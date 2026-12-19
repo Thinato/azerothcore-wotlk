@@ -40,7 +40,10 @@ Upgrade kits (features/upgrade-kits.md). Kit lines: 0 Plating (BS), 1 Honing (BS
 
 Upgrade kits in use (mod-item-enhancements, `rev_1797531391669389029.sql`): tiers T1–T5 of every line,
 i.e. `100400 + line*12 + 0..4` = 100400–100404, 100412–100416, 100424–100428, 100436–100440,
-100448–100452, 100460–100464, 100472–100476, 100484–100488. T6–T11, catalysts and boss mats: not created yet.
+100448–100452, 100460–100464, 100472–100476, 100484–100488. T6–T11 and catalysts: not created yet.
+
+Boss mats in use (dungeon loot rework phase 1, `rev_1797650962606462106.sql`): Relic Shards **100600**
+Azerothian, **100602** Outland, **100604** Northrend. Essences 100601 / 100603 / 100605: not created yet.
 
 Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining, 1 Herbalism,
 2 Skinning, 3 Woodcutting, 4 Fishing, 5 Blacksmithing, 6 Leatherworking, 7 Tailoring, 8 Woodworking,
@@ -85,8 +88,21 @@ Stock rows top out at 3883.
 |---|---|
 | 100000–100159 | Gate quests: `100000 + prof*10 + g` — **in use:** g 0–1 (gates 100, 200) for prof 0, 1, 2, 5, 6, 7, 9, 10, 11, 12, 13 (22 quests, `rev_1797531016982452401.sql`) |
 | 100200–100359 | Commission quests (repeatable): `100200 + prof*10 + band` (band 0–9) |
-| 100400–100499 | Exchange quests (seals → rares, shards → essences), repeatable |
+| 100400–100499 | Exchange quests (seals → rares, shards → essences), repeatable — **in use:** 100401–100407 Relic Exchange, `100400 + crate tier` (1 shard → choice of 6 crates; `rev_1797650962606462106.sql`) |
 | 100500–100999 | Reserved (milestone/economy quests) |
+
+## Reference loot (`reference_loot_template.Entry`)
+Stock entries top out at 1619100; 9100000+ is custom. In a referencing row `Item` = `Reference` = this id.
+| Range | Use | Source |
+|---|---|---|
+| 9100000–9100099 | Dungeon trash base mats: `9100000 + family*10 + tier` (crate family numbering) | `rev_1797650962606462106.sql` |
+| 9100100–9100199 | Dungeon trash rare: `9100100 + family*10 + tier` | same |
+| 9100200–9100209 | Dungeon boss crate (random playable family): `9100200 + tier` | same |
+| 9100210–9100999 | Reserved (loot rework phase 2, mob tiers) | |
+
+In use: 9100001–9100007, 9100032, 9100034–9100037 (base); 9100101–9100107, 9100132, 9100134–9100137
+(rare; Herbalist T1 has no rare pool and no Herbalist T1/T3 trash exists); 9100202–9100207 (boss crates; no
+dungeon boss is below level 16).
 
 ## Custom DB tables (world DB, prefix `custom_`)
 | Table | Use |

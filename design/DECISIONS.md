@@ -314,3 +314,23 @@ Format: **date — area — decision.** *Why:* reasoning.
   crafter; Cavedweller Bracers are mail, made by Leatherworking anyway. *Why:* every dungeon gets its own
   farm target (its token), Relic Shards get a crafting use beyond the Relic Exchange, and because the craft
   is the boss item itself players can target a drop instead of waiting on the 20–40% gear roll.
+- **2026-12-19 — Salvage —** Each crafting profession gets a Salvage spell, auto-learned with it and cast on a bag
+  item like Disenchant (`modules/mod-salvage`, spells 105000–105003, [features/salvage.md](features/salvage.md)):
+  Blacksmithing (metal weapons, mail, plate, shields → bars), Leatherworking (leather, mail → leather), Tailoring
+  (cloth, cloaks → cloth), Engineering (guns, crossbows, Engineering gear → bars + parts). White and better,
+  soulbound included; tier from the item's level band (crate bands), 1–4 base mats by quality (+1 for 2H, chest,
+  legs) plus a 3/6/10% roll on the tier's crate rare pool; the profession skill must reach the tier's band
+  (1/75/150/200/250/300/350, base skill); items without a level requirement are tiered by ItemLevel per
+  expansion (<= 65 by the bands, 66–115 T6, above T7). Refused: items any vendor sells (for money always, for
+  tokens by default), rewards of repeatable / daily / weekly quests (default), stacks, quest items. Crafted items
+  (signed, or the product of any profession recipe) return at most 25% of the recipe's main reagent (largest count
+  among reagents no vendor sells), rounded down, never a rare, and are refused when that is 0; salvage gives no
+  skill-ups and no crafting XP. All checks, including bag space for the worst-case roll, run before the roll, and
+  a rolled salvage always completes (overflow is mailed in the same transaction), so recasting cannot fish for a
+  better roll. Built as a custom dummy spell with an item target (no core effect logic, no enchant prompt, no
+  Disenchant/Prospecting item checks). *Why:* owner
+  playtest — crafting is central, so gear churn should feed back into crafting; salvage is profession-gated like
+  Disenchant; white and up incl. soulbound so leveling drops are worth keeping; vendor items are excluded to
+  block gold → mats (token gear and repeatable-quest rewards likewise); the 25% cap and no skill-ups block
+  craft → salvage leveling loops; Disenchant stays the source of enchanting mats and the player chooses which
+  one an item goes to.

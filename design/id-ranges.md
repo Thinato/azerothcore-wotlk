@@ -72,12 +72,17 @@ Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining
 | 102000–102999 | Woodworking recipes |
 | 103000–103999 | Milestone-gate spells: `103000 + prof*10 + g` (g 0–8 = gates 100–900, 9 = Mastery perk), to 103159 |
 | 104000–104999 | Boss-themed recipe crafts (make a dungeon boss item); recipe item = spell − 3000 |
+| 105000–105099 | Profession ability spells (Salvage, future profession-wide abilities) |
 
 Boss-themed recipe crafts in use: **104000–104005** Ragefire Chasm (`rev_1797728009172667932.sql`); their
 `skilllineability_dbc` rows reuse the spell id.
 
 Upgrade-kit recipes in use: `101000 + line*12 + 0..4` for lines 0–3 and 5–7 (35 spells, T1–T5). Joinery
 (line 4) recipes 101048–101052 are reserved but not created (no Woodworking skill line yet).
+
+Profession abilities in use (`mod-salvage`, `rev_1797730027976021173.sql`): **105000** Salvage Metal (Blacksmithing),
+**105001** Salvage Leather (Leatherworking), **105002** Salvage Cloth (Tailoring), **105003** Salvage Parts
+(Engineering); their `skilllineability_dbc` rows reuse the spell id. Next free: 105004.
 
 Borrowed Blizzard spell: **47101** "Test Riding Crop Enchant" is the use spell of every upgrade kit; it is
 bound to `spell_item_enhancement_kit` in `spell_script_names`. Do not give it to any other item.

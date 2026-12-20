@@ -80,7 +80,8 @@ the client side, which changes how the client picks the item target; that is unt
 - Every custom ID is present exactly once; sorted files are still sorted; record count = base + added.
 - Every base record not replaced is byte-identical to the pristine file.
 - Every custom record decodes back to the DB values (ints, floats, strings).
-- Spot prints: spells 100200 (Craft Linen Cloth), 101000 (first kit recipe), 47101; items 100031
+- Spot prints: spells 100200 (Craft Linen Cloth), 101000 (first kit recipe), 47101, 105000-105003 (Salvage,
+  with their `Targets` mask); items 100031
   (crate), 100100 (wood), 100400 (kit); enchant 3288.
 - MPQ: `smpq --list`, a hash-table lookup of each `DBFilesClient\<name>.dbc` using the Blizzard hash
   (independent of smpq, so backslash paths are proven), and an extract round-trip compared byte for byte.

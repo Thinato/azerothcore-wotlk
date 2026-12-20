@@ -16,6 +16,7 @@
 !/modules/mod-content-scaling
 !/modules/mod-item-enhancements
 !/modules/mod-milestone-gates
+!/modules/mod-salvage
 /build*/
 /var/*
 !/var/build/.gitkeep

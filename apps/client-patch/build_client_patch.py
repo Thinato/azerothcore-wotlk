@@ -278,13 +278,13 @@ def spot_print(staged):
     sie, sies = staged["SpellItemEnchantment.dbc"]
     by_spell = {struct.unpack_from("<I", r, 8)[0]: struct.unpack("<14I", r) for r in slas.values()}
     print("  Spot checks:")
-    for sid in (100200, 101000, KIT_SPELL):
+    for sid in (100200, 101000, KIT_SPELL, 105000, 105001, 105002, 105003):
         if sid not in spells:
             print(f"    spell {sid}: MISSING")
             continue
         v = struct.unpack(f"<{spell.fields}i", spells[sid])
         line = (f"    spell {sid} '{spell.get_string(v[SPELL_NAME_ENUS])}': reagent {v[52]} x{v[60]}, "
-                f"effect {v[71]}, creates {v[107]}, enchant {v[110]}")
+                f"effect {v[71]}, creates {v[107]}, enchant {v[110]}, targets {v[16]}")
         if sid in by_spell:
             s = by_spell[sid]
             line += f"; SkillLineAbility {s[0]}: skill {s[1]}, min rank {s[7]}, acquire {s[9]}"

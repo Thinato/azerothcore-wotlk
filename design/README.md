@@ -19,6 +19,7 @@ feature *before* implementation. Keep them in sync as decisions change.
 | [id-ranges.md](id-ranges.md) | Custom ID registry — claim ranges here first |
 | `features/*.md` | One spec per cross-cutting feature (quest rework, enhancements, crates, upgrade kits, milestone gates, …) |
 | ↳ [features/upgrade-kits.md](features/upgrade-kits.md) | Kit catalog: 8 kit lines × 11 tiers, targeting rules, Godly/Mythical catalysts, boss mats |
+| ↳ [features/salvage.md](features/salvage.md) | Salvage Metal / Leather / Cloth / Parts: break gear down into tier mats, anti-exploit rules |
 | ↳ [features/milestone-gates.md](features/milestone-gates.md) | Skill gates every 100 points, expansion caps, commissions + Artisan's Seals |
 | `professions/*.md` | One spec per profession (recipes, tiers, branching, gathering loop) |
 | `templates/` | Copy these when starting a new feature or profession doc |

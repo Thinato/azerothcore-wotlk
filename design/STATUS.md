@@ -17,6 +17,7 @@ Tracking lives in beads (`bd list` — epic `ac-3bf`); decisions in [DECISIONS.m
 | Item enhancements + first kit slice | `modules/mod-item-enhancements` | ✅ compiles, reviewed, fixes + rebalance applied |
 | Dungeon loot rework phase 1 (themed trash mats, Relic Shards + crate from every boss, Relic Exchange quests) | `pending_db_world/rev_1797650962606462106.sql` | ✅ applied twice (idempotent), stock loot checksum unchanged; not playtested |
 | Boss-themed recipes, pilot Ragefire Chasm (Ragefire Ember token, 6 boss-item crafts, BoE recipe drops) | `pending_db_world/rev_1797728009172667932.sql` | ✅ applied twice (idempotent), client patch validated; needs worldserver restart + client patch install; not playtested |
+| Salvage (Salvage Metal / Leather / Cloth / Parts for BS, LW, Tailoring, Engineering; spells 105000–105003) | `modules/mod-salvage` + `pending_db_world/rev_1797730027976021173.sql` | ✅ compiles clean, SQL applied twice (idempotent), client patch validated; needs worldserver restart + module conf + client patch install; not playtested (client item cursor for the dummy spell unconfirmed) |
 | Design: balance model, upgrade-kit catalog, milestone gates | `balance.md`, `features/*` | ✅ |
 
 **Server smoke test passed (2026-12-17):** worldserver boots with all 5 modules, the DB updater applies

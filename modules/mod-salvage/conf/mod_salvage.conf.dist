@@ -1,0 +1,124 @@
+[worldserver]
+
+########################################
+# mod-salvage configuration
+########################################
+#
+# Crafting professions break weapons and armor down into tier materials (design/features/salvage.md).
+# Spells: 105000 Salvage Metal (Blacksmithing), 105001 Salvage Leather (Leatherworking),
+# 105002 Salvage Cloth (Tailoring), 105003 Salvage Parts (Engineering); learned with the profession.
+# Always on, not configurable: items vendors sell for money (npc_vendor / game_event_npc_vendor with
+# ExtendedCost 0) are refused, and salvage never gives skill-ups or crafting XP.
+# Vendor, quest, recipe and crate loot data are cached when the worldserver starts: restart it after
+# changing them (.reload commands do not refresh this module). Config options reload normally.
+# List options accept spaces around values; any malformed list falls back to its default (logged).
+#
+#    Salvage.Enable
+#        Description: Master switch. When disabled, every Salvage spell refuses to cast.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Salvage.Enable = 1
+
+#
+#    Salvage.Blacksmithing.Enable
+#    Salvage.Leatherworking.Enable
+#    Salvage.Tailoring.Enable
+#    Salvage.Engineering.Enable
+#        Description: Per-profession switch for Salvage Metal, Salvage Leather, Salvage Cloth and
+#                     Salvage Parts. A disabled spell stays in the spellbook but refuses to cast.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Salvage.Blacksmithing.Enable = 1
+Salvage.Leatherworking.Enable = 1
+Salvage.Tailoring.Enable = 1
+Salvage.Engineering.Enable = 1
+
+#
+#    Salvage.Count.Common
+#    Salvage.Count.Uncommon
+#    Salvage.Count.Rare
+#    Salvage.Count.Epic
+#        Description: Base material count "min,max" (rolled uniformly) by item quality: Common (white),
+#                     Uncommon (green), Rare (blue), Epic (purple). Poor (grey) items are never salvaged.
+#                     Min is raised to at least 1 and max to at least min.
+#        Default:     "1,1", "1,2", "2,3", "3,4"
+
+Salvage.Count.Common = "1,1"
+Salvage.Count.Uncommon = "1,2"
+Salvage.Count.Rare = "2,3"
+Salvage.Count.Epic = "3,4"
+
+#
+#    Salvage.LargeItemBonus
+#        Description: Extra base materials (added to min and max) for two-handed weapons, chest pieces
+#                     (incl. robes) and legs.
+#        Default:     1
+
+Salvage.LargeItemBonus = 1
+
+#
+#    Salvage.RareChance.Common
+#    Salvage.RareChance.Uncommon
+#    Salvage.RareChance.Rare
+#    Salvage.RareChance.Epic
+#        Description: Chance in percent of one extra rare material, picked from the item tier's crate rare
+#                     pool (GroupId 1 of the Miner's crate for Blacksmithing and Engineering, Skinner's for
+#                     Leatherworking, Tailor's for Tailoring), weighted by the crate chances.
+#                     Crafted items never roll a rare.
+#        Default:     0, 3, 6, 10
+
+Salvage.RareChance.Common = 0
+Salvage.RareChance.Uncommon = 3
+Salvage.RareChance.Rare = 6
+Salvage.RareChance.Epic = 10
+
+#
+#    Salvage.Crafted.ReturnRatio
+#        Description: Crafted items return at most this share of their recipe's main reagent count
+#                     (the largest reagent count, ignoring reagents vendors sell for money), rounded
+#                     down. If that is 0 the item is refused and kept. Range 0.0-1.0.
+#        Default:     0.25
+
+Salvage.Crafted.ReturnRatio = 0.25
+
+#
+#    Salvage.Crafted.MatchRecipeProducts
+#        Description: Treat every item that a profession recipe creates as crafted, even without a
+#                     "Made by" signature (for example a boss drop that is also a boss-themed recipe).
+#                     Items with a signature are always treated as crafted.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled, only signed items are capped)
+
+Salvage.Crafted.MatchRecipeProducts = 1
+
+#
+#    Salvage.ExcludeTokenVendorItems
+#        Description: Also refuse items that vendors sell for honor, arena points, emblems or other tokens
+#                     (ExtendedCost > 0), so currency gear cannot be turned into materials.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled, only items sold for money are refused)
+
+Salvage.ExcludeTokenVendorItems = 1
+
+#
+#    Salvage.ExcludeRepeatableQuestRewards
+#        Description: Refuse reward and choice-reward items of repeatable, daily, weekly and monthly quests,
+#                     which could otherwise be farmed for materials.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+Salvage.ExcludeRepeatableQuestRewards = 1
+
+#
+#    Salvage.TierMinSkill
+#        Description: Minimum profession skill to salvage items of tiers 1-7. Exactly 7 comma-separated
+#                     values. Tier = item level band by RequiredLevel: 1-15 T1, 16-30 T2, 31-40 T3,
+#                     41-50 T4, 51-60 T5, 61-70 T6, 71+ T7. Items without a level requirement use their
+#                     ItemLevel: up to 65 by the same bands (at most T5), 66-115 T6, above T7.
+#                     The defaults are the stock recipe skill at each band's first level; the check uses
+#                     the base skill (no racial or item bonus).
+#        Default:     "1,75,150,200,250,300,350"
+
+Salvage.TierMinSkill = "1,75,150,200,250,300,350"

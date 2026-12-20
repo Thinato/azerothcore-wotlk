@@ -334,3 +334,52 @@ Format: **date — area — decision.** *Why:* reasoning.
   block gold → mats (token gear and repeatable-quest rewards likewise); the 25% cap and no skill-ups block
   craft → salvage leveling loops; Disenchant stays the source of enchanting mats and the player chooses which
   one an item goes to.
+- **2026-12-19 — Craft conversion —** Gear stops dropping and becomes craftable
+  (`apps/craft-conversion`, `rev_1797736111634163044.sql`,
+  [features/content-scaling.md](features/content-scaling.md) "Craft conversion").
+  - **What converts.** All boss gear, green to epic (dungeon and raid bosses and their chests), and blue and
+    epic gear from every other loot source. Each loot row now drops that item's recipe, with the same
+    chance, group and reference. Greens and whites from trash, the world, chests and containers stay.
+  - **Recipes.** One recipe per item (8,683 new, ids 110000+). The profession follows armor or weapon type.
+    Bows go to Leatherworking and staves to Inscription until Woodworking has a skill line. Recipes are BoE.
+    Loot conditions (faction, class, event, instance data; 248 rows) move with their row to the recipe.
+    Spell loot (craft outputs such as Rituals of the New Moon) and skinning loot (Loque'Nahak's Pelt) are
+    left alone.
+  - **Instance tokens.** One per dungeon or raid (100607–100679, pinned in `ids.json`). Dungeon bosses drop
+    them like the Relic Shards. Raid boss loot drops 3 tokens (final 5) and 2 essences (final 4), more on
+    25-man or heroic. Yogg-Saron and Algalon count as final bosses.
+  - **Tier tokens** stay boss drops but become reagents. Their vendor exchanges are removed (2,016 rows)
+    and the same vendors sell the tier recipes for ilvl ÷ 2 gold.
+  - **Binding.** Dungeon-only gear becomes BoE. Raid and tier gear stays BoP, and raid wins if an item has
+    both sources. Tokens, essences, Relic Shards, the Ragefire Ember and tier tokens are tradeable.
+  - **Balance choices.**
+    - Base mats are green 3, blue 5, epic 7 (+2 for large slots) from the Salvage tier tables, about
+      1.5–2× what Salvage returns, plus one secondary mat.
+    - Dungeon tokens are green 2, blue 3, epic 4 (+1 final boss, +2 heroic), plus 1 Relic Shard for blue
+      and epic.
+    - Raid tokens are green 3, blue 4, epic 5 (+1 25-man / 10H, +2 25H), plus 1 essence (2 for 25-man /
+      heroic epics).
+    - World-drop recipes cost no token. Epics add the tier's rare mat. An item that also drops outside
+      boss loot is costed as a world recipe, even if a raid boss drops it too.
+    - A tier piece costs the full old exchange cost + 2 essences + epic base mats.
+    - Skill: Classic 5 × ilvl (cap 300); TBC 300–375; WotLK 350–450; yellow +20, grey +50.
+  - **Interpretations.**
+    - "One item's worth of tokens for the group" is read as about one craft per player per clear at the
+      5-player raid cap. Molten Core gives about 32 tokens, which is about 6 epics.
+    - World-drop references that bosses also use (210) count as world drops, so their greens stay in boss
+      loot.
+    - The Merciless Gladiator pieces some token vendors sold are included as tier crafts. The Exotic
+      Gear Purveyors (26090–26092) exchanged T4 tokens for Gladiator pieces in the stock data, so they now
+      sell those Gladiator recipes. This is kept as the stock data has it.
+    - The RFC pilot recipe group 9101000 is retired. The six RFC recipes drop in place of their items.
+    - Trinkets go to Alchemy when they are caster trinkets (spell power, healing, mana, intellect, spirit,
+      caster on-use or proc spells), otherwise Engineering. Engineering crafts copy a goggles craft (no
+      anvil); guns and crossbows copy a stock gun craft, which needs the anvil.
+  - **Open.**
+    - Legendaries (10 loot rows) stay drops.
+    - Badge and emblem vendor gear is not converted (follow-up bead).
+    - Classic world-drop epics now need an epic-tier rare mat but no token, so they may be cheap compared
+      with dungeon blues.
+  - *Why:* crafting is the game's center. Every piece of gear now goes through a crafter, bosses still
+    decide which recipe drops, tokens make each instance its own farm, and BoE dungeon gear gives crafters
+    something to sell.

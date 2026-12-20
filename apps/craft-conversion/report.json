@@ -1,0 +1,2066 @@
+{
+ "mixed_creature_lootid": [
+  "20923: [(20923, 'Blood Guard Porung'), (20992, 'Blood Guard Porung (1)'), (20993, 'Blood Guard Porung (1)')] (treated as boss)"
+ ],
+ "dungeon_token_drop_without_shard": [
+  "('creature', 16042) Lord Valthalak map 229 x1",
+  "('gameobject', 11105) Relic Coffer map 230 x1",
+  "('gameobject', 12260) Chest of The Seven map 230 x1",
+  "('gameobject', 16577) Gordok Tribute map 429 x1",
+  "('gameobject', 17919) Sothos and Jarien's Heirlooms map 329 x1",
+  "('gameobject', 20529) Cache of the Legion map 554 x1",
+  "('gameobject', 20530) Cache of the Legion map 554 x1",
+  "('gameobject', 24462) Cache of Eregos map 578 x1",
+  "('gameobject', 24524) Cache of Eregos map 578 x2",
+  "('gameobject', 28682) Ice Chest map 547 x1",
+  "('gameobject', 28683) Ice Chest map 547 x2",
+  "('gameobject', 161495) Secret Safe map 230 x1",
+  "('gameobject', 181074) Arena Spoils map 230 x1"
+ ],
+ "counts": {
+  "converted_loot_rows": 12065,
+  "converted_rows_by_table": {
+   "creature": 3928,
+   "gameobject": 1535,
+   "item": 121,
+   "reference": 6481
+  },
+  "gear_items": 8689,
+  "custom_recipes": 8683,
+  "recipes_by_profession": {
+   "Alchemy": 104,
+   "Blacksmithing": 2759,
+   "Enchanting": 89,
+   "Engineering": 250,
+   "Inscription": 347,
+   "Jewelcrafting": 752,
+   "Leatherworking": 2666,
+   "Tailoring": 1716
+  },
+  "recipes_by_expansion": {
+   "Classic": 2259,
+   "TBC": 2042,
+   "WotLK": 4382
+  },
+  "recipes_by_source": {
+   "world": 1616,
+   "dungeon": 1944,
+   "raid": 3658,
+   "tier": 1471
+  },
+  "tokens_created": 73,
+  "tier_tokens": 124,
+  "tier_pieces": 1471,
+  "vendor_rows_removed": 2016,
+  "vendor_recipe_rows": 2016,
+  "token_loot_rows": 967,
+  "bonding_changes": 2219,
+  "kept_gear_rows": {
+   "green, not boss loot": 20047,
+   "quest item": 294,
+   "shirt/tabard": 5,
+   "legendary or better": 10,
+   "cannot be equipped": 5,
+   "misc weapon / fishing pole": 2
+  }
+ },
+ "tokens": {
+  "33 Shadowfang Keep": [
+   100607,
+   "Shadowfang Moonstone"
+  ],
+  "34 Stormwind Stockade": [
+   100608,
+   "Stockade Shackle"
+  ],
+  "36 Deadmines": [
+   100609,
+   "Defias Doubloon"
+  ],
+  "43 Wailing Caverns": [
+   100610,
+   "Wailing Fang"
+  ],
+  "47 Razorfen Kraul": [
+   100611,
+   "Razorfen Thorn"
+  ],
+  "48 Blackfathom Deeps": [
+   100612,
+   "Blackfathom Pearl"
+  ],
+  "70 Uldaman": [
+   100613,
+   "Uldaman Tablet Shard"
+  ],
+  "90 Gnomeregan": [
+   100614,
+   "Irradiated Cog"
+  ],
+  "109 Sunken Temple": [
+   100615,
+   "Atal'ai Idol Shard"
+  ],
+  "129 Razorfen Downs": [
+   100616,
+   "Deathshead Bone"
+  ],
+  "189 Scarlet Monastery": [
+   100617,
+   "Scarlet Insignia"
+  ],
+  "209 Zul'Farrak": [
+   100618,
+   "Sandfury Scarab"
+  ],
+  "229 Blackrock Spire": [
+   100619,
+   "Blackrock Brand"
+  ],
+  "230 Blackrock Depths": [
+   100620,
+   "Dark Iron Rivet"
+  ],
+  "249 Onyxia's Lair": [
+   100621,
+   "Onyxian Scale"
+  ],
+  "269 Opening of the Dark Portal": [
+   100622,
+   "Sand of the Morass"
+  ],
+  "289 Scholomance": [
+   100623,
+   "Necromantic Residue"
+  ],
+  "309 Zul'Gurub": [
+   100624,
+   "Hakkari Mojo"
+  ],
+  "329 Stratholme": [
+   100625,
+   "Stratholme Ash"
+  ],
+  "349 Maraudon": [
+   100626,
+   "Maraudon Crystal"
+  ],
+  "389 Ragefire Chasm": [
+   100606,
+   "Ragefire Ember"
+  ],
+  "409 Molten Core": [
+   100627,
+   "Molten Core Fragment"
+  ],
+  "429 Dire Maul": [
+   100628,
+   "Eldre'Thalas Shard"
+  ],
+  "469 Blackwing Lair": [
+   100629,
+   "Blackwing Scale"
+  ],
+  "509 Ruins of Ahn'Qiraj": [
+   100630,
+   "Ruins Scarab"
+  ],
+  "531 Ahn'Qiraj Temple": [
+   100631,
+   "Qiraji Idol Shard"
+  ],
+  "532 Karazhan": [
+   100632,
+   "Karazhan Tome Page"
+  ],
+  "533 Naxxramas": [
+   100633,
+   "Necropolis Bone"
+  ],
+  "534 The Battle for Mount Hyjal": [
+   100634,
+   "Hyjal Cinder"
+  ],
+  "540 Hellfire Citadel: The Shattered Halls": [
+   100635,
+   "Shattered Hand Iron"
+  ],
+  "542 Hellfire Citadel: The Blood Furnace": [
+   100636,
+   "Blood Furnace Ichor"
+  ],
+  "543 Hellfire Citadel: Ramparts": [
+   100637,
+   "Bonechewer Trophy"
+  ],
+  "544 Magtheridon's Lair": [
+   100638,
+   "Magtheridon's Chain Link"
+  ],
+  "545 Coilfang: The Steamvault": [
+   100639,
+   "Steamvault Condensate"
+  ],
+  "546 Coilfang: The Underbog": [
+   100640,
+   "Underbog Spore"
+  ],
+  "547 Coilfang: The Slave Pens": [
+   100641,
+   "Slave Pens Manacle"
+  ],
+  "548 Coilfang: Serpentshrine Cavern": [
+   100642,
+   "Serpentshrine Pearl"
+  ],
+  "550 Tempest Keep": [
+   100643,
+   "Tempest Shard"
+  ],
+  "552 Tempest Keep: The Arcatraz": [
+   100644,
+   "Arcatraz Cell Key"
+  ],
+  "553 Tempest Keep: The Botanica": [
+   100645,
+   "Botanica Seed"
+  ],
+  "554 Tempest Keep: The Mechanar": [
+   100646,
+   "Mechanar Gear"
+  ],
+  "555 Auchindoun: Shadow Labyrinth": [
+   100647,
+   "Shadow Labyrinth Rune"
+  ],
+  "556 Auchindoun: Sethekk Halls": [
+   100648,
+   "Sethekk Feather"
+  ],
+  "557 Auchindoun: Mana-Tombs": [
+   100649,
+   "Mana-Tombs Ether"
+  ],
+  "558 Auchindoun: Auchenai Crypts": [
+   100650,
+   "Auchenai Spirit Bead"
+  ],
+  "560 The Escape From Durnholde": [
+   100651,
+   "Durnholde Coin"
+  ],
+  "564 Black Temple": [
+   100652,
+   "Illidari Sigil"
+  ],
+  "565 Gruul's Lair": [
+   100653,
+   "Gronn Tooth"
+  ],
+  "568 Zul'Aman": [
+   100654,
+   "Amani War Charm"
+  ],
+  "574 Utgarde Keep": [
+   100655,
+   "Utgarde Rune"
+  ],
+  "575 Utgarde Pinnacle": [
+   100656,
+   "Ymirjar Trophy"
+  ],
+  "576 The Nexus": [
+   100657,
+   "Nexus Crystal Shard"
+  ],
+  "578 The Oculus": [
+   100658,
+   "Oculus Eye"
+  ],
+  "580 The Sunwell": [
+   100659,
+   "Sunwell Mote"
+  ],
+  "585 Magister's Terrace": [
+   100660,
+   "Magister's Cinder"
+  ],
+  "595 The Culling of Stratholme": [
+   100661,
+   "Infinite Sand"
+  ],
+  "599 Halls of Stone": [
+   100662,
+   "Titan Stone Chip"
+  ],
+  "600 Drak'Tharon Keep": [
+   100663,
+   "Drakkari Juju"
+  ],
+  "601 Azjol-Nerub": [
+   100664,
+   "Azjol-Nerub Carapace"
+  ],
+  "602 Halls of Lightning": [
+   100665,
+   "Lightning-Forged Bolt"
+  ],
+  "603 Ulduar": [
+   100666,
+   "Ulduar Rune"
+  ],
+  "604 Gundrak": [
+   100667,
+   "Gundrak Effigy"
+  ],
+  "608 Violet Hold": [
+   100668,
+   "Violet Hold Sigil"
+  ],
+  "615 The Obsidian Sanctum": [
+   100669,
+   "Obsidian Sanctum Scale"
+  ],
+  "616 The Eye of Eternity": [
+   100670,
+   "Eternity Prism"
+  ],
+  "619 Ahn'kahet: The Old Kingdom": [
+   100671,
+   "Ahn'kahet Eye"
+  ],
+  "624 Vault of Archavon": [
+   100672,
+   "Watcher's Stone"
+  ],
+  "631 Icecrown Citadel": [
+   100673,
+   "Frozen Throne Shard"
+  ],
+  "632 The Forge of Souls": [
+   100674,
+   "Weeping Soulfragment"
+  ],
+  "649 Trial of the Crusader": [
+   100675,
+   "Crusader's Seal"
+  ],
+  "650 Trial of the Champion": [
+   100676,
+   "Argent Bout Writ"
+  ],
+  "658 Pit of Saron": [
+   100677,
+   "Saronite Splinter"
+  ],
+  "668 Halls of Reflection": [
+   100678,
+   "Reflection Shard"
+  ],
+  "724 The Ruby Sanctum": [
+   100679,
+   "Twilight Ember"
+  ]
+ },
+ "samples": {
+  "dungeon exp0 q2 BS": {
+   "item": "13527 Lavawalker Greaves",
+   "recipe": 110954,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x3",
+    "Dense Grinding Stone x1",
+    "Stratholme Ash x2"
+   ]
+  },
+  "dungeon exp0 q2 EC": {
+   "item": "18301 Lethtendris's Wand",
+   "recipe": 111383,
+   "skill": 290,
+   "tier": 5,
+   "reagents": [
+    "Illusion Dust x3",
+    "Lesser Eternal Essence x1",
+    "Eldre'Thalas Shard x2"
+   ]
+  },
+  "dungeon exp0 q2 EN": {
+   "item": "18460 Unsophisticated Hand Cannon",
+   "recipe": 111450,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x3",
+    "Thorium Widget x1",
+    "Eldre'Thalas Shard x2"
+   ]
+  },
+  "dungeon exp0 q2 IN": {
+   "item": "18353 Stoneflower Staff",
+   "recipe": 111415,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Shimmering Ink x5",
+    "Common Parchment x1",
+    "Eldre'Thalas Shard x2"
+   ]
+  },
+  "dungeon exp0 q2 JC": {
+   "item": "18302 Band of Vigor",
+   "recipe": 111384,
+   "skill": 290,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x3",
+    "Large Opal x1",
+    "Eldre'Thalas Shard x2"
+   ]
+  },
+  "dungeon exp0 q2 LW": {
+   "item": "13175 Voone's Twitchbow",
+   "recipe": 110860,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Rugged Leather x3",
+    "Rune Thread x1",
+    "Blackrock Brand x2"
+   ]
+  },
+  "dungeon exp0 q2 TA": {
+   "item": "13525 Darkbind Fingers",
+   "recipe": 110952,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Bolt of Runecloth x3",
+    "Rune Thread x1",
+    "Stratholme Ash x2"
+   ]
+  },
+  "dungeon exp0 q3 AL": {
+   "item": "11819 Second Wind",
+   "recipe": 110593,
+   "skill": 295,
+   "tier": 5,
+   "reagents": [
+    "Dreamfoil x5",
+    "Crystal Vial x2",
+    "Dark Iron Rivet x3",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q3 BS": {
+   "item": "872 Rockslicer",
+   "recipe": 110016,
+   "skill": 105,
+   "tier": 2,
+   "reagents": [
+    "Bronze Bar x7",
+    "Coarse Grinding Stone x2",
+    "Defias Doubloon x3",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q3 EC": {
+   "item": "5198 Cookie's Stirring Rod",
+   "recipe": 110160,
+   "skill": 110,
+   "tier": 2,
+   "reagents": [
+    "Soul Dust x5",
+    "Lesser Astral Essence x2",
+    "Defias Doubloon x3",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q3 EN": {
+   "item": "9412 Galgann's Fireblaster",
+   "recipe": 110330,
+   "skill": 235,
+   "tier": 3,
+   "reagents": [
+    "Iron Bar x5",
+    "Iron Strut x1",
+    "Uldaman Tablet Shard x3",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q3 IN": {
+   "item": "1155 Rod of the Sleepwalker",
+   "recipe": 110029,
+   "skill": 145,
+   "tier": 2,
+   "reagents": [
+    "Lion's Ink x7",
+    "Light Parchment x2",
+    "Blackfathom Pearl x3",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q3 JC": {
+   "item": "862 Runed Ring",
+   "recipe": 110010,
+   "skill": 250,
+   "tier": 4,
+   "reagents": [
+    "Truesilver Bar x5",
+    "Citrine x1",
+    "Sandfury Scarab x3",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q3 LW": {
+   "item": "888 Naga Battle Gloves",
+   "recipe": 110018,
+   "skill": 135,
+   "tier": 2,
+   "reagents": [
+    "Medium Leather x5",
+    "Fine Thread x2",
+    "Blackfathom Pearl x3",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q3 TA": {
+   "item": "3748 Feline Mantle",
+   "recipe": 110144,
+   "skill": 130,
+   "tier": 2,
+   "reagents": [
+    "Bolt of Woolen Cloth x5",
+    "Fine Thread x2",
+    "Shadowfang Moonstone x3",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q4 BS": {
+   "item": "10847 Dragon's Call",
+   "recipe": 110523,
+   "skill": 285,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x7",
+    "Dense Grinding Stone x3",
+    "Atal'ai Idol Shard x5",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q4 IN": {
+   "item": "13353 Book of the Dead",
+   "recipe": 110905,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Shimmering Ink x7",
+    "Common Parchment x3",
+    "Stratholme Ash x5",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q4 JC": {
+   "item": "13143 Mark of the Dragon Lord",
+   "recipe": 110846,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x7",
+    "Large Opal x2",
+    "Blackrock Brand x5",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp0 q4 TA": {
+   "item": "11808 Circle of Flame",
+   "recipe": 110585,
+   "skill": 295,
+   "tier": 5,
+   "reagents": [
+    "Bolt of Runecloth x7",
+    "Rune Thread x3",
+    "Dark Iron Rivet x4",
+    "Azerothian Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q3 AL": {
+   "item": "24390 Auslese's Light Channeler",
+   "recipe": 112193,
+   "skill": 335,
+   "tier": 6,
+   "reagents": [
+    "Felweed x5",
+    "Imbued Vial x2",
+    "Blood Furnace Ichor x3",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q3 BS": {
+   "item": "24020 Shadowrend Longblade",
+   "recipe": 112150,
+   "skill": 330,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x5",
+    "Mote of Earth x2",
+    "Bonechewer Trophy x3",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q3 EC": {
+   "item": "24380 Calming Spore Reed",
+   "recipe": 112185,
+   "skill": 340,
+   "tier": 6,
+   "reagents": [
+    "Arcane Dust x5",
+    "Lesser Planar Essence x2",
+    "Slave Pens Manacle x3",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q3 EN": {
+   "item": "24376 Runed Fungalcap",
+   "recipe": 112182,
+   "skill": 340,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x5",
+    "Handful of Fel Iron Bolts x1",
+    "Slave Pens Manacle x3",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q3 IN": {
+   "item": "24069 Crystalfire Staff",
+   "recipe": 112160,
+   "skill": 330,
+   "tier": 6,
+   "reagents": [
+    "Ethereal Ink x7",
+    "Heavy Parchment x2",
+    "Bonechewer Trophy x3",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q3 JC": {
+   "item": "24045 Band of Renewal",
+   "recipe": 112156,
+   "skill": 330,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x5",
+    "Blood Garnet x1",
+    "Bonechewer Trophy x3",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q3 LW": {
+   "item": "24022 Scale Leggings of the Skirmisher",
+   "recipe": 112152,
+   "skill": 330,
+   "tier": 6,
+   "reagents": [
+    "Knothide Leather x7",
+    "Rune Thread x2",
+    "Bonechewer Trophy x3",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q3 TA": {
+   "item": "24024 Pauldrons of Arcane Rage",
+   "recipe": 112154,
+   "skill": 330,
+   "tier": 6,
+   "reagents": [
+    "Bolt of Netherweave x5",
+    "Rune Thread x2",
+    "Bonechewer Trophy x3",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q4 AL": {
+   "item": "34470 Timbal's Focusing Crystal",
+   "recipe": 114080,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Felweed x7",
+    "Imbued Vial x3",
+    "Magister's Cinder x6",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q4 BS": {
+   "item": "29238 Lion's Heart Girdle",
+   "recipe": 112948,
+   "skill": 365,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x7",
+    "Mote of Earth x3",
+    "Bonechewer Trophy x7",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q4 EC": {
+   "item": "29350 The Black Stalk",
+   "recipe": 112978,
+   "skill": 365,
+   "tier": 6,
+   "reagents": [
+    "Arcane Dust x7",
+    "Lesser Planar Essence x3",
+    "Underbog Spore x7",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q4 EN": {
+   "item": "34472 Shard of Contempt",
+   "recipe": 114082,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x7",
+    "Handful of Fel Iron Bolts x2",
+    "Magister's Cinder x6",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q4 IN": {
+   "item": "29355 Terokk's Shadowstaff",
+   "recipe": 112983,
+   "skill": 360,
+   "tier": 6,
+   "reagents": [
+    "Ethereal Ink x9",
+    "Heavy Parchment x3",
+    "Sethekk Feather x7",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q4 JC": {
+   "item": "29347 Talisman of the Breaker",
+   "recipe": 112975,
+   "skill": 365,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x7",
+    "Blood Garnet x2",
+    "Blood Furnace Ichor x7",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q4 LW": {
+   "item": "29243 Wave-Fury Vambraces",
+   "recipe": 112953,
+   "skill": 365,
+   "tier": 6,
+   "reagents": [
+    "Knothide Leather x7",
+    "Rune Thread x3",
+    "Steamvault Condensate x7",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp1 q4 TA": {
+   "item": "29240 Bands of Negation",
+   "recipe": 112950,
+   "skill": 365,
+   "tier": 6,
+   "reagents": [
+    "Bolt of Netherweave x7",
+    "Rune Thread x3",
+    "Mana-Tombs Ether x7",
+    "Outland Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q2 IN": {
+   "item": "22206 Bouquet of Red Roses",
+   "recipe": 112032,
+   "skill": 350,
+   "tier": 7,
+   "reagents": [
+    "Ink of the Sea x3",
+    "Resilient Parchment x1",
+    "Utgarde Rune x2"
+   ]
+  },
+  "dungeon exp2 q2 TA": {
+   "item": "21524 Red Winter Hat",
+   "recipe": 111919,
+   "skill": 350,
+   "tier": 7,
+   "reagents": [
+    "Bolt of Frostweave x3",
+    "Eternium Thread x1",
+    "Nexus Crystal Shard x2"
+   ]
+  },
+  "dungeon exp2 q3 AL": {
+   "item": "36972 Tome of Arcane Phenomena",
+   "recipe": 114339,
+   "skill": 430,
+   "tier": 7,
+   "reagents": [
+    "Goldclover x5",
+    "Imbued Vial x2",
+    "Oculus Eye x3",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q3 BS": {
+   "item": "35570 Keleseth's Blade of Evocation",
+   "recipe": 114172,
+   "skill": 385,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x5",
+    "Crystallized Earth x2",
+    "Utgarde Rune x3",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q3 EC": {
+   "item": "35617 Wand of Shimmering Scales",
+   "recipe": 114216,
+   "skill": 390,
+   "tier": 7,
+   "reagents": [
+    "Infinite Dust x5",
+    "Lesser Cosmic Essence x2",
+    "Nexus Crystal Shard x3",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q3 EN": {
+   "item": "35645 Prison Warden's Shotgun",
+   "recipe": 114235,
+   "skill": 415,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x5",
+    "Handful of Cobalt Bolts x1",
+    "Violet Hold Sigil x3",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q3 IN": {
+   "item": "35583 Witch Doctor's Wildstaff",
+   "recipe": 114183,
+   "skill": 420,
+   "tier": 7,
+   "reagents": [
+    "Ink of the Sea x7",
+    "Resilient Parchment x2",
+    "Gundrak Effigy x3",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q3 JC": {
+   "item": "35589 Arcane Focal Signet",
+   "recipe": 114188,
+   "skill": 420,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x5",
+    "Bloodstone x1",
+    "Gundrak Effigy x3",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q3 LW": {
+   "item": "35571 Dragon Stabler's Gauntlets",
+   "recipe": 114173,
+   "skill": 385,
+   "tier": 7,
+   "reagents": [
+    "Borean Leather x5",
+    "Eternium Thread x2",
+    "Utgarde Rune x3",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q3 TA": {
+   "item": "35572 Reinforced Velvet Helm",
+   "recipe": 114174,
+   "skill": 385,
+   "tier": 7,
+   "reagents": [
+    "Bolt of Frostweave x5",
+    "Eternium Thread x2",
+    "Utgarde Rune x3",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q4 AL": {
+   "item": "47213 Abyssal Rune",
+   "recipe": 116496,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Goldclover x7",
+    "Imbued Vial x3",
+    "Argent Bout Writ x4",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q4 BS": {
+   "item": "37169 War Mace of Unrequited Love",
+   "recipe": 114426,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x7",
+    "Crystallized Earth x3",
+    "Nexus Crystal Shard x7",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q4 EC": {
+   "item": "37238 Rod of the Fallen Monarch",
+   "recipe": 114461,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Infinite Dust x7",
+    "Lesser Cosmic Essence x3",
+    "Azjol-Nerub Carapace x7",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q4 EN": {
+   "item": "37191 Drake-Mounted Crossbow",
+   "recipe": 114442,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x7",
+    "Handful of Cobalt Bolts x2",
+    "Utgarde Rune x7",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q4 IN": {
+   "item": "37360 Staff of Draconic Combat",
+   "recipe": 114483,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Ink of the Sea x9",
+    "Resilient Parchment x3",
+    "Oculus Eye x6",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q4 JC": {
+   "item": "37192 Annhylde's Ring",
+   "recipe": 114443,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x7",
+    "Bloodstone x2",
+    "Utgarde Rune x7",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q4 LW": {
+   "item": "37170 Interwoven Scale Bracers",
+   "recipe": 114427,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Borean Leather x7",
+    "Eternium Thread x3",
+    "Nexus Crystal Shard x7",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "dungeon exp2 q4 TA": {
+   "item": "37172 Gloves of Glistening Runes",
+   "recipe": 114429,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Bolt of Frostweave x7",
+    "Eternium Thread x3",
+    "Nexus Crystal Shard x7",
+    "Northrend Relic Shard x1"
+   ]
+  },
+  "raid exp0 q3 AL": {
+   "item": "19930 Mar'li's Eye",
+   "recipe": 111778,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Dreamfoil x5",
+    "Crystal Vial x2",
+    "Hakkari Mojo x4",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q3 BS": {
+   "item": "19878 Bloodsoaked Pauldrons",
+   "recipe": 111738,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x5",
+    "Dense Grinding Stone x2",
+    "Hakkari Mojo x4",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q3 EC": {
+   "item": "19967 Thoughtblighter",
+   "recipe": 111788,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Illusion Dust x5",
+    "Lesser Eternal Essence x2",
+    "Hakkari Mojo x4",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q3 EN": {
+   "item": "19947 Nat Pagle's Broken Reel",
+   "recipe": 111782,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x5",
+    "Thorium Widget x1",
+    "Hakkari Mojo x4",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q3 IN": {
+   "item": "19922 Arlokk's Hoodoo Stick",
+   "recipe": 111772,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Shimmering Ink x5",
+    "Common Parchment x2",
+    "Hakkari Mojo x4",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q3 JC": {
+   "item": "19863 Primalist's Seal",
+   "recipe": 111725,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x5",
+    "Large Opal x1",
+    "Hakkari Mojo x4",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q3 LW": {
+   "item": "19869 Blooddrenched Grips",
+   "recipe": 111730,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Rugged Leather x5",
+    "Rune Thread x2",
+    "Hakkari Mojo x4",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q3 TA": {
+   "item": "19870 Hakkari Loa Cloak",
+   "recipe": 111731,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Bolt of Runecloth x5",
+    "Rune Thread x2",
+    "Hakkari Mojo x4",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q4 AL": {
+   "item": "18646 The Eye of Divinity",
+   "recipe": 111502,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Dreamfoil x7",
+    "Crystal Vial x3",
+    "Molten Core Fragment x5",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q4 BS": {
+   "item": "16853 Lawbringer Chestguard",
+   "recipe": 111218,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x9",
+    "Dense Grinding Stone x3",
+    "Molten Core Fragment x5",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q4 EC": {
+   "item": "17077 Crimson Shocker",
+   "recipe": 111319,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Illusion Dust x7",
+    "Lesser Eternal Essence x3",
+    "Molten Core Fragment x5",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q4 EN": {
+   "item": "17072 Blastershot Launcher",
+   "recipe": 111315,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x7",
+    "Thorium Widget x2",
+    "Molten Core Fragment x5",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q4 IN": {
+   "item": "18842 Staff of Dominance",
+   "recipe": 111584,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Shimmering Ink x9",
+    "Common Parchment x3",
+    "Molten Core Fragment x5",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q4 JC": {
+   "item": "17063 Band of Accuria",
+   "recipe": 111309,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x7",
+    "Large Opal x2",
+    "Molten Core Fragment x5",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q4 LW": {
+   "item": "16820 Nightslayer Chestpiece",
+   "recipe": 111185,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Rugged Leather x9",
+    "Rune Thread x3",
+    "Molten Core Fragment x5",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp0 q4 TA": {
+   "item": "16795 Arcanist Crown",
+   "recipe": 111160,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Bolt of Runecloth x7",
+    "Rune Thread x3",
+    "Molten Core Fragment x5",
+    "Primordial Essence x1"
+   ]
+  },
+  "raid exp1 q4 AL": {
+   "item": "28590 Ribbon of Sacrifice",
+   "recipe": 112749,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Felweed x7",
+    "Imbued Vial x3",
+    "Karazhan Tome Page x5",
+    "Fel-Touched Essence x1"
+   ]
+  },
+  "raid exp1 q4 BS": {
+   "item": "28502 Vambraces of Courage",
+   "recipe": 112703,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x7",
+    "Mote of Earth x3",
+    "Karazhan Tome Page x5",
+    "Fel-Touched Essence x1"
+   ]
+  },
+  "raid exp1 q4 EC": {
+   "item": "28588 Blue Diamond Witchwand",
+   "recipe": 112747,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Arcane Dust x7",
+    "Lesser Planar Essence x3",
+    "Karazhan Tome Page x5",
+    "Fel-Touched Essence x1"
+   ]
+  },
+  "raid exp1 q4 EN": {
+   "item": "28504 Steelhawk Crossbow",
+   "recipe": 112705,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x7",
+    "Handful of Fel Iron Bolts x2",
+    "Karazhan Tome Page x5",
+    "Fel-Touched Essence x1"
+   ]
+  },
+  "raid exp1 q4 IN": {
+   "item": "28523 Totem of Healing Rains",
+   "recipe": 112723,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Ethereal Ink x7",
+    "Heavy Parchment x3",
+    "Karazhan Tome Page x5",
+    "Fel-Touched Essence x1"
+   ]
+  },
+  "raid exp1 q4 JC": {
+   "item": "28509 Worgen Claw Necklace",
+   "recipe": 112710,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x7",
+    "Blood Garnet x2",
+    "Karazhan Tome Page x5",
+    "Fel-Touched Essence x1"
+   ]
+  },
+  "raid exp1 q4 LW": {
+   "item": "28453 Bracers of the White Stag",
+   "recipe": 112696,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Knothide Leather x7",
+    "Rune Thread x3",
+    "Karazhan Tome Page x5",
+    "Fel-Touched Essence x1"
+   ]
+  },
+  "raid exp1 q4 TA": {
+   "item": "28477 Harbinger Bands",
+   "recipe": 112698,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Bolt of Netherweave x7",
+    "Rune Thread x3",
+    "Karazhan Tome Page x5",
+    "Fel-Touched Essence x1"
+   ]
+  },
+  "raid exp2 q3 TA": {
+   "item": "41848 Savage Gladiator's Mooncloth Hood",
+   "recipe": 115522,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Bolt of Frostweave x5",
+    "Eternium Thread x2",
+    "Watcher's Stone x4",
+    "Titanic Essence x1"
+   ]
+  },
+  "raid exp2 q4 AL": {
+   "item": "39229 Embrace of the Spider",
+   "recipe": 114763,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Goldclover x7",
+    "Imbued Vial x3",
+    "Necropolis Bone x5",
+    "Titanic Essence x1"
+   ]
+  },
+  "raid exp2 q4 BS": {
+   "item": "39139 Ravaging Sabatons",
+   "recipe": 114738,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x7",
+    "Crystallized Earth x3",
+    "Necropolis Bone x5",
+    "Titanic Essence x1"
+   ]
+  },
+  "raid exp2 q4 EC": {
+   "item": "39426 Wand of the Archlich",
+   "recipe": 114861,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Infinite Dust x7",
+    "Lesser Cosmic Essence x3",
+    "Necropolis Bone x5",
+    "Titanic Essence x1"
+   ]
+  },
+  "raid exp2 q4 EN": {
+   "item": "39257 Loatheb's Shadow",
+   "recipe": 114789,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x7",
+    "Handful of Cobalt Bolts x2",
+    "Necropolis Bone x5",
+    "Titanic Essence x1"
+   ]
+  },
+  "raid exp2 q4 IN": {
+   "item": "39199 Watchful Eye",
+   "recipe": 114753,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Ink of the Sea x7",
+    "Resilient Parchment x3",
+    "Necropolis Bone x5",
+    "Titanic Essence x1"
+   ]
+  },
+  "raid exp2 q4 JC": {
+   "item": "39141 Deflection Band",
+   "recipe": 114740,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x7",
+    "Bloodstone x2",
+    "Necropolis Bone x5",
+    "Titanic Essence x1"
+   ]
+  },
+  "raid exp2 q4 LW": {
+   "item": "39189 Boots of Persistence",
+   "recipe": 114743,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Borean Leather x7",
+    "Eternium Thread x3",
+    "Necropolis Bone x5",
+    "Titanic Essence x1"
+   ]
+  },
+  "raid exp2 q4 TA": {
+   "item": "39190 Agonal Sash",
+   "recipe": 114744,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Bolt of Frostweave x7",
+    "Eternium Thread x3",
+    "Necropolis Bone x5",
+    "Titanic Essence x1"
+   ]
+  },
+  "tier exp1 q4 BS": {
+   "item": "24544 Gladiator's Plate Chestpiece",
+   "recipe": 112221,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x9",
+    "Mote of Earth x3",
+    "Chestguard of the Fallen Defender x1",
+    "Fel-Touched Essence x2"
+   ]
+  },
+  "tier exp1 q4 LW": {
+   "item": "25830 Gladiator's Leather Helm",
+   "recipe": 112231,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Knothide Leather x7",
+    "Rune Thread x3",
+    "Helm of the Fallen Champion x1",
+    "Fel-Touched Essence x2"
+   ]
+  },
+  "tier exp1 q4 TA": {
+   "item": "24552 Gladiator's Dreadweave Robe",
+   "recipe": 112226,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Bolt of Netherweave x9",
+    "Rune Thread x3",
+    "Chestguard of the Fallen Hero x1",
+    "Fel-Touched Essence x2"
+   ]
+  },
+  "tier exp2 q4 BS": {
+   "item": "39605 Heroes' Dreadnaught Helmet",
+   "recipe": 114931,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x7",
+    "Crystallized Earth x3",
+    "Helm of the Lost Protector x1",
+    "Titanic Essence x2"
+   ]
+  },
+  "tier exp2 q4 LW": {
+   "item": "39531 Heroes' Dreamwalker Headpiece",
+   "recipe": 114888,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Borean Leather x7",
+    "Eternium Thread x3",
+    "Helm of the Lost Vanquisher x1",
+    "Titanic Essence x2"
+   ]
+  },
+  "tier exp2 q4 TA": {
+   "item": "39491 Heroes' Frostfire Circlet",
+   "recipe": 114868,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Bolt of Frostweave x7",
+    "Eternium Thread x3",
+    "Helm of the Lost Vanquisher x1",
+    "Titanic Essence x2"
+   ]
+  },
+  "world exp0 q2 BS": {
+   "item": "10158 Mercurial Guard",
+   "recipe": 110402,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x3",
+    "Dense Grinding Stone x1"
+   ]
+  },
+  "world exp0 q2 EC": {
+   "item": "15283 Lunar Wand",
+   "recipe": 111061,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Illusion Dust x3",
+    "Lesser Eternal Essence x1"
+   ]
+  },
+  "world exp0 q2 EN": {
+   "item": "15325 Sharpshooter Harquebus",
+   "recipe": 111063,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x3",
+    "Thorium Widget x1"
+   ]
+  },
+  "world exp0 q2 IN": {
+   "item": "15278 Solstice Staff",
+   "recipe": 111060,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Shimmering Ink x5",
+    "Common Parchment x1"
+   ]
+  },
+  "world exp0 q2 JC": {
+   "item": "9243 Shriveled Heart",
+   "recipe": 110296,
+   "skill": 225,
+   "tier": 3,
+   "reagents": [
+    "Gold Bar x3",
+    "Jade x1"
+   ]
+  },
+  "world exp0 q2 LW": {
+   "item": "10151 Mighty Tunic",
+   "recipe": 110400,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Rugged Leather x5",
+    "Rune Thread x1"
+   ]
+  },
+  "world exp0 q2 TA": {
+   "item": "10135 High Councillor's Tunic",
+   "recipe": 110398,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Bolt of Runecloth x5",
+    "Rune Thread x1"
+   ]
+  },
+  "world exp0 q3 AL": {
+   "item": "1713 Ankh of Life",
+   "recipe": 110055,
+   "skill": 225,
+   "tier": 3,
+   "reagents": [
+    "Goldthorn x5",
+    "Leaded Vial x2"
+   ]
+  },
+  "world exp0 q3 BS": {
+   "item": "754 Shortsword of Vengeance",
+   "recipe": 110002,
+   "skill": 235,
+   "tier": 4,
+   "reagents": [
+    "Mithril Bar x5",
+    "Solid Grinding Stone x2"
+   ]
+  },
+  "world exp0 q3 EC": {
+   "item": "5243 Firebelcher",
+   "recipe": 110165,
+   "skill": 100,
+   "tier": 1,
+   "reagents": [
+    "Strange Dust x5",
+    "Lesser Magic Essence x2"
+   ]
+  },
+  "world exp0 q3 EN": {
+   "item": "1973 Orb of Deception",
+   "recipe": 110069,
+   "skill": 295,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x5",
+    "Thorium Widget x1"
+   ]
+  },
+  "world exp0 q3 IN": {
+   "item": "791 Gnarled Ash Staff",
+   "recipe": 110004,
+   "skill": 155,
+   "tier": 2,
+   "reagents": [
+    "Lion's Ink x7",
+    "Light Parchment x2"
+   ]
+  },
+  "world exp0 q3 JC": {
+   "item": "1491 Ring of Precision",
+   "recipe": 110050,
+   "skill": 125,
+   "tier": 2,
+   "reagents": [
+    "Bronze Bar x5",
+    "Moss Agate x1"
+   ]
+  },
+  "world exp0 q3 LW": {
+   "item": "720 Brawler Gloves",
+   "recipe": 110001,
+   "skill": 140,
+   "tier": 2,
+   "reagents": [
+    "Medium Leather x5",
+    "Fine Thread x2"
+   ]
+  },
+  "world exp0 q3 TA": {
+   "item": "1486 Tree Bark Jacket",
+   "recipe": 110047,
+   "skill": 120,
+   "tier": 2,
+   "reagents": [
+    "Bolt of Woolen Cloth x7",
+    "Fine Thread x2"
+   ]
+  },
+  "world exp0 q4 AL": {
+   "item": "833 Lifestone",
+   "recipe": 110009,
+   "skill": 280,
+   "tier": 5,
+   "reagents": [
+    "Dreamfoil x7",
+    "Crystal Vial x3",
+    "Arcane Crystal x1"
+   ]
+  },
+  "world exp0 q4 BS": {
+   "item": "647 Destiny",
+   "recipe": 110000,
+   "skill": 285,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x9",
+    "Dense Grinding Stone x3",
+    "Arcane Crystal x1"
+   ]
+  },
+  "world exp0 q4 EC": {
+   "item": "19130 Cold Snap",
+   "recipe": 111608,
+   "skill": 300,
+   "tier": 5,
+   "reagents": [
+    "Illusion Dust x7",
+    "Lesser Eternal Essence x3",
+    "Arcane Crystal x1"
+   ]
+  },
+  "world exp0 q4 EN": {
+   "item": "2099 Dwarven Hand Cannon",
+   "recipe": 110084,
+   "skill": 290,
+   "tier": 5,
+   "reagents": [
+    "Thorium Bar x7",
+    "Thorium Widget x2",
+    "Arcane Crystal x1"
+   ]
+  },
+  "world exp0 q4 IN": {
+   "item": "812 Glowing Brightwood Staff",
+   "recipe": 110008,
+   "skill": 270,
+   "tier": 4,
+   "reagents": [
+    "Celestial Ink x9",
+    "Common Parchment x3",
+    "Star Ruby x1"
+   ]
+  },
+  "world exp0 q4 JC": {
+   "item": "942 Freezing Band",
+   "recipe": 110025,
+   "skill": 260,
+   "tier": 4,
+   "reagents": [
+    "Truesilver Bar x7",
+    "Citrine x2",
+    "Star Ruby x1"
+   ]
+  },
+  "world exp0 q4 LW": {
+   "item": "867 Gloves of Holy Might",
+   "recipe": 110011,
+   "skill": 210,
+   "tier": 3,
+   "reagents": [
+    "Heavy Leather x7",
+    "Silken Thread x3",
+    "Aquamarine x1"
+   ]
+  },
+  "world exp0 q4 TA": {
+   "item": "940 Robes of Insight",
+   "recipe": 110024,
+   "skill": 235,
+   "tier": 4,
+   "reagents": [
+    "Bolt of Mageweave x9",
+    "Heavy Silken Thread x3",
+    "Star Ruby x1"
+   ]
+  },
+  "world exp1 q3 BS": {
+   "item": "20683 Abyssal Plate Epaulets",
+   "recipe": 111849,
+   "skill": 305,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x5",
+    "Mote of Earth x2"
+   ]
+  },
+  "world exp1 q3 EN": {
+   "item": "31204 The Gunblade",
+   "recipe": 113461,
+   "skill": 350,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x5",
+    "Handful of Fel Iron Bolts x1"
+   ]
+  },
+  "world exp1 q3 IN": {
+   "item": "27877 Draenic Wildstaff",
+   "recipe": 112490,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Ethereal Ink x7",
+    "Heavy Parchment x2"
+   ]
+  },
+  "world exp1 q3 JC": {
+   "item": "31147 Pendant of Cunning",
+   "recipe": 113408,
+   "skill": 340,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x5",
+    "Blood Garnet x1"
+   ]
+  },
+  "world exp1 q3 LW": {
+   "item": "20680 Abyssal Mail Pauldrons",
+   "recipe": 111846,
+   "skill": 305,
+   "tier": 6,
+   "reagents": [
+    "Knothide Leather x5",
+    "Rune Thread x2"
+   ]
+  },
+  "world exp1 q3 TA": {
+   "item": "20686 Abyssal Cloth Amice",
+   "recipe": 111852,
+   "skill": 305,
+   "tier": 6,
+   "reagents": [
+    "Bolt of Netherweave x5",
+    "Rune Thread x2"
+   ]
+  },
+  "world exp1 q4 AL": {
+   "item": "30620 Spyglass of the Hidden Fleet",
+   "recipe": 113200,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Felweed x7",
+    "Imbued Vial x3",
+    "Living Ruby x1"
+   ]
+  },
+  "world exp1 q4 BS": {
+   "item": "30025 Serpentshrine Shuriken",
+   "recipe": 113033,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x7",
+    "Mote of Earth x3",
+    "Living Ruby x1"
+   ]
+  },
+  "world exp1 q4 EC": {
+   "item": "34347 Wand of the Demonsoul",
+   "recipe": 114053,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Arcane Dust x7",
+    "Lesser Planar Essence x3",
+    "Living Ruby x1"
+   ]
+  },
+  "world exp1 q4 EN": {
+   "item": "30724 Barrel-Blade Longrifle",
+   "recipe": 113237,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x7",
+    "Handful of Fel Iron Bolts x2",
+    "Living Ruby x1"
+   ]
+  },
+  "world exp1 q4 IN": {
+   "item": "30021 Wildfury Greatstaff",
+   "recipe": 113029,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Ethereal Ink x9",
+    "Heavy Parchment x3",
+    "Living Ruby x1"
+   ]
+  },
+  "world exp1 q4 JC": {
+   "item": "30022 Pendant of the Perilous",
+   "recipe": 113030,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Adamantite Bar x7",
+    "Blood Garnet x2",
+    "Living Ruby x1"
+   ]
+  },
+  "world exp1 q4 LW": {
+   "item": "30026 Bands of the Celestial Archer",
+   "recipe": 113034,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Knothide Leather x7",
+    "Rune Thread x3",
+    "Living Ruby x1"
+   ]
+  },
+  "world exp1 q4 TA": {
+   "item": "30020 Fire-Cord of the Magus",
+   "recipe": 113028,
+   "skill": 375,
+   "tier": 6,
+   "reagents": [
+    "Bolt of Netherweave x7",
+    "Rune Thread x3",
+    "Living Ruby x1"
+   ]
+  },
+  "world exp2 q2 BS": {
+   "item": "36363 Magnataur Girdle",
+   "recipe": 114293,
+   "skill": 400,
+   "tier": 7,
+   "reagents": [
+    "Cobalt Bar x3",
+    "Crystallized Earth x1"
+   ]
+  },
+  "world exp2 q2 EC": {
+   "item": "36664 Chilled Wand",
+   "recipe": 114318,
+   "skill": 400,
+   "tier": 7,
+   "reagents": [
+    "Infinite Dust x3",
+    "Lesser Cosmic Essence x1"
+   ]
+  },
+  "world exp2 q2 EN": {
+   "item": "36636 Arbalest Crossbow",
+   "recipe": 114316,
+   "skill": 400,
+   "tier": 7,
+   "reagents": [
+    "Cobalt Bar x3",
+    "Handful of Cobalt Bolts x1"
+   ]
+  },
+  "world exp2 q2 IN": {
+   "item": "36468 Glistening Star",
+   "recipe": 114304,
+   "skill": 400,
+   "tier": 7,
+   "reagents": [
+    "Ink of the Sea x3",
+    "Resilient Parchment x1"
+   ]
+  },
+  "world exp2 q2 JC": {
+   "item": "36426 Stirrup Ring",
+   "recipe": 114302,
+   "skill": 400,
+   "tier": 7,
+   "reagents": [
+    "Cobalt Bar x3",
+    "Bloodstone x1"
+   ]
+  },
+  "world exp2 q2 LW": {
+   "item": "36139 Ghrino Belt",
+   "recipe": 114277,
+   "skill": 400,
+   "tier": 7,
+   "reagents": [
+    "Borean Leather x3",
+    "Eternium Thread x1"
+   ]
+  },
+  "world exp2 q2 TA": {
+   "item": "21525 Green Winter Hat",
+   "recipe": 111920,
+   "skill": 350,
+   "tier": 7,
+   "reagents": [
+    "Bolt of Frostweave x3",
+    "Eternium Thread x1"
+   ]
+  },
+  "world exp2 q3 BS": {
+   "item": "35573 Arm Blade of Augelmir",
+   "recipe": 114175,
+   "skill": 385,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x5",
+    "Crystallized Earth x2"
+   ]
+  },
+  "world exp2 q3 EC": {
+   "item": "35652 Incessant Torch",
+   "recipe": 114241,
+   "skill": 415,
+   "tier": 7,
+   "reagents": [
+    "Infinite Dust x5",
+    "Lesser Cosmic Essence x2"
+   ]
+  },
+  "world exp2 q3 IN": {
+   "item": "37364 Frostbridge Orb",
+   "recipe": 114487,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Ink of the Sea x5",
+    "Resilient Parchment x2"
+   ]
+  },
+  "world exp2 q3 JC": {
+   "item": "35666 Mark of the Spider",
+   "recipe": 114255,
+   "skill": 395,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x5",
+    "Bloodstone x1"
+   ]
+  },
+  "world exp2 q3 LW": {
+   "item": "35575 Skarvald's Dragonskin Habergeon",
+   "recipe": 114177,
+   "skill": 385,
+   "tier": 7,
+   "reagents": [
+    "Borean Leather x7",
+    "Eternium Thread x2"
+   ]
+  },
+  "world exp2 q3 TA": {
+   "item": "35580 Skein Woven Mantle",
+   "recipe": 114182,
+   "skill": 385,
+   "tier": 7,
+   "reagents": [
+    "Bolt of Frostweave x5",
+    "Eternium Thread x2"
+   ]
+  },
+  "world exp2 q4 AL": {
+   "item": "37835 Je'Tze's Bell",
+   "recipe": 114692,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Goldclover x7",
+    "Imbued Vial x3",
+    "Scarlet Ruby x1"
+   ]
+  },
+  "world exp2 q4 BS": {
+   "item": "39427 Omen of Ruin",
+   "recipe": 114862,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x7",
+    "Crystallized Earth x3",
+    "Scarlet Ruby x1"
+   ]
+  },
+  "world exp2 q4 EC": {
+   "item": "39473 Contortion",
+   "recipe": 114867,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Infinite Dust x7",
+    "Lesser Cosmic Essence x3",
+    "Scarlet Ruby x1"
+   ]
+  },
+  "world exp2 q4 EN": {
+   "item": "37254 Super Simian Sphere",
+   "recipe": 114466,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x7",
+    "Handful of Cobalt Bolts x2",
+    "Scarlet Ruby x1"
+   ]
+  },
+  "world exp2 q4 IN": {
+   "item": "46138 Idol of the Flourishing Life",
+   "recipe": 116240,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Ink of the Sea x7",
+    "Resilient Parchment x3",
+    "Scarlet Ruby x1"
+   ]
+  },
+  "world exp2 q4 JC": {
+   "item": "39470 Medallion of the Disgraced",
+   "recipe": 114865,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Saronite Bar x7",
+    "Bloodstone x2",
+    "Scarlet Ruby x1"
+   ]
+  },
+  "world exp2 q4 LW": {
+   "item": "40409 Boots of the Escaped Captive",
+   "recipe": 115188,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Borean Leather x7",
+    "Eternium Thread x3",
+    "Scarlet Ruby x1"
+   ]
+  },
+  "world exp2 q4 TA": {
+   "item": "40410 Shadow of the Ghoul",
+   "recipe": 115189,
+   "skill": 450,
+   "tier": 7,
+   "reagents": [
+    "Bolt of Frostweave x7",
+    "Eternium Thread x3",
+    "Scarlet Ruby x1"
+   ]
+  }
+ }
+}

@@ -204,7 +204,8 @@ All of these are **starting constants for playtest**. Change them in the conf, n
 - Server config: add `Instance.IgnoreRaid = 1` to `design/server-config.md`.
 
 ## Data / loot 🟢
-- Rework boss loot to **mats (+ tokens)**; remove gear drops. Phase 1 built (below); gear removal is open.
+- Rework boss loot to **mats (+ tokens)**; remove gear drops. Phase 1 built (below); gear drops became
+  recipe drops in the craft conversion (below).
 
 ### Loot rework phase 1 (built)
 Owner playtest: Ragefire Chasm trash gave nothing worth fighting for. Built as one generated migration,
@@ -235,7 +236,7 @@ that does not qualify the same way are skipped. Families (deliberately narrow, n
   4-hour reset, not the drop table.
 
 **Relic Shards and boss crates.** Items 100600 Azerothian / 100602 Outland / 100604 Northrend Relic Shard:
-class 7/11 (Trade Goods, Other), rare, **BoP** (dungeon token, cannot be bought from other players), stack
+class 7/11 (Trade Goods, Other), rare, BoP at first; the craft conversion made them tradeable. Stack
 100, no vendor value, enchanting-shard icons (Large Brilliant / Large Prismatic / Dream Shard displays).
 - Every dungeon boss drops **1 shard of its map's expansion, 2 from the final boss, +1 on heroic**, and
   **one profession crate** at 100% (reference `9100200 + tier`: one of the 6 playable families, equal
@@ -254,7 +255,7 @@ class 7/11 (Trade Goods, Other), rare, **BoP** (dungeon token, cannot be bought 
   credit is the Elemental).
 - **Shards per normal run:** RFC 5, Deadmines 8, Uldaman 8, Ramparts 4 (2 + chest), Utgarde Keep 4 (heroic 7) —
   balance.md wants 10–12 per hour at ~25-minute runs.
-- **Boss gear drops are kept** — removing them is an open owner decision (needs the DE-mat replacement).
+- Boss gear drops: replaced by recipe drops, see "Craft conversion" below.
 
 **Relic Exchange** (early use for shards): repeatable quests 100401–100407 = tier 1–7, turn in 1 shard
 for a choice of the 6 playable crates of that tier. T1–T5 cost an Azerothian shard (levels 1–15, 10–30,
@@ -270,8 +271,9 @@ Built in `data/sql/updates/pending_db_world/rev_1797728009172667932.sql` (data o
 custom ids).
 
 - **Token:** **Ragefire Ember** 100606, "A coal from the fires beneath Orgrimmar. It is still warm."
-  Trade Goods / Other, uncommon, BoP, stack 100, no vendor value, fire-mote icon. Drops at 100% from every
-  RFC boss with the same counts as the shards: Oggleflint, Jergosh, Bazzalan 1, Taragaman 2 (5 per run).
+  Trade Goods / Other, uncommon, BoP (tradeable since the craft conversion), stack 100, no vendor value,
+  fire-mote icon. Drops at 100% from every RFC boss with the same counts as the shards: Oggleflint,
+  Jergosh, Bazzalan 1, Taragaman 2 (5 per run).
 - **Crafts** (spell = recipe item + 3000, `skilllineability_dbc` id = spell id): each makes 1 of the stock
   boss item. Skill 90 to learn; yellow 110, green 125, grey 140 (skill-ups up to the 100 gate and past it).
   Cost = 3 Embers + 1 Azerothian Relic Shard + base mats a bit above a stock green of skill 90–110.
@@ -286,15 +288,16 @@ custom ids).
   | 104005 | 101005 Pattern: Subterranean Cape | Tailoring | 14149 Subterranean Cape | Bolt of Woolen Cloth ×5, Fine Thread ×2, Gray Dye |
 
 - **Recipe items:** class 9 like stock plans/patterns (spell 483 consumes the item and teaches the craft),
-  **BoE**, uncommon, requires the profession at 90. AcquireMethod 0: no trainer, no auto-learn. One drop
-  group, reference 9101000 (the six recipes, equal odds): **Taragaman 100%, Jergosh 25%**. Duplicates sell
-  or trade.
-- **Binding:** all six boss items are stock BoP, so the crafted copy is soulbound to the crafter. The boss
-  drops themselves are unchanged.
+  **BoE**, uncommon, requires the profession at 90. AcquireMethod 0: no trainer, no auto-learn. The pilot
+  drop group 9101000 (Taragaman 100%, Jergosh 25%) was retired by the craft conversion. Each recipe now
+  drops in place of its item, at that item's stock chance (Jergosh 20/40/40%, Taragaman 20/40/40%).
+- **Binding:** all six boss items were stock BoP. The craft conversion makes them BoE (dungeon gear) and
+  turns their boss drops into these recipes. The Ember became tradeable.
 - **Client:** the spells, skill line rows and items flow into `patch-enUS-4.MPQ` through
   `apps/client-patch/build_client_patch.py` (ids ≥ 100000); the worldserver needs a restart for the DBC rows.
 
-**Roll-out pattern for the next dungeons:**
+**Roll-out pattern for the next dungeons** (replaced by the craft conversion below, which did every dungeon
+and raid at once with its own id scheme):
 1. Token = next free item id from 100607, named after the dungeon with flavour text; drops from every boss
    with the boss's Relic Shard count (1, final boss 2, +1 heroic).
 2. One craft per boss gear item (or a curated subset for gear-heavy dungeons), assigned to the profession
@@ -303,6 +306,168 @@ custom ids).
    grey +50; keep it under the next milestone gate where possible.
 4. Cost: 3 tokens + 1 Relic Shard of the expansion + base mats a bit above a stock green of that skill.
 5. One reference group per dungeon in 9101000+: final boss 100%, one mid boss 25%.
+
+### Craft conversion (built)
+Owner decision (2026-12-19): gear stops dropping and becomes craftable. Generated by `apps/craft-conversion`
+into `data/sql/updates/pending_db_world/rev_1797736111634163044.sql`. The revert, `apps/craft-conversion/revert.sql`,
+is not a pending update. The Ragefire Chasm pilot above is the template for every dungeon and raid.
+
+**What converts.** Weapons and armor (class 2/4) of quality green to epic that can be equipped. Shirts,
+tabards, misc weapons, fishing poles and quest items are skipped. Legendaries stay (open question).
+- **Boss loot** (dungeon and raid bosses, boss chests, references only bosses use): green, blue and epic.
+- **Everything else** (world mobs, trash, chests, containers, pickpocketing, world-drop references): blue
+  and epic only. Greens and whites stay as drops.
+- **Left alone:** spell loot holds craft outputs (64051 Rituals of the New Moon creates 45854 through it), and
+  skinning loot has a single gear row, Loque'Nahak's Pelt.
+- The loot row keeps its chance, group, reference and counts. Only the item changes to the recipe, and the
+  comment becomes `<source> - <recipe>` (for example `Edwin VanCleef - Plans: Cruel Barb`, `World drop -
+  Plans: Aegis of Stormwind`). 12,065 rows convert: reference 6,481, creature 3,928, gameobject 1,535,
+  item 121. Kept: 20,047 non-boss green rows, plus 10 legendary, 294 quest-item, 5 shirt/tabard,
+  5 non-equippable and 2 misc rows.
+- **Conditions follow the row.** 248 `conditions` rows gate converted loot rows (creature loot type 1: 18,
+  reference loot type 10: 230). Examples are the Trial of the Crusader faction splits, the Zul'Aman hostage
+  loot and Winter Veil items. Their `SourceEntry` moves to the recipe item, and `SourceGroup` stays the same.
+  The stock rows are kept in `custom_craft_condition_backup`. No loot condition (types 1–12) points at a
+  missing loot row afterwards.
+- **Mixed references** (210 world-drop references that bosses also use, for example 30171 under
+  Ragnaros) count as world drops. Their 3,841 green rows stay, so boss loot still rolls world greens
+  through them. Every reference only bosses use has no green+ gear left.
+- Boss detection is the same as phase 1, extended to raids: encounter kill credits on dungeon and raid maps,
+  the manual list, summoned raid bosses (Ahn'Qiraj, Karazhan event bosses, Hyjal), and rank 3 /
+  instance-bind families spawned only in instance maps. Boss chests are listed by hand (unspawned or
+  transport chests such as the Gunship Armory, Ulduar caches, Trial of the Crusader caches and tributes) or
+  found as chests spawned only in instance maps where at least half the gear is BoP blue+.
+
+**Recipes.** One recipe per converted gear item: 8,689 items. 8,683 are new, and the six RFC items reuse
+101000–101005. Recipe item = craft spell = `skilllineability_dbc` id, 110000+, pinned in
+`apps/craft-conversion/ids.json`.
+- **Profession:** cloth and cloaks: Tailoring. Leather and mail: Leatherworking. Plate, shields and melee
+  weapons (including daggers, fist weapons, polearms, thrown): Blacksmithing. Guns and crossbows:
+  Engineering. Bows: Leatherworking. Staves, off-hands, relics, idols, totems and librams: Inscription.
+  Woodworking has no client skill line, so bows and staves wait for it. Wands: Enchanting. Rings and necks:
+  Jewelcrafting. Trinkets: Alchemy for caster trinkets, Engineering for the rest. Caster means intellect,
+  spirit, spell power, healing, mana regeneration, spell hit/crit/haste, or an on-use or proc spell that
+  heals, restores mana or raises those stats. A tie is settled by the item's class restriction (priest,
+  mage and warlock only means Alchemy), and Engineering otherwise.
+  Other held items (flowers, costume pieces): Tailoring.
+
+  | Profession | Recipes | green / blue / epic outputs |
+  |---|---|---|
+  | Blacksmithing | 2,759 | 61 / 853 / 1,845 |
+  | Leatherworking | 2,666 | 70 / 777 / 1,819 |
+  | Tailoring | 1,716 | 47 / 535 / 1,134 |
+  | Jewelcrafting | 752 | 9 / 257 / 486 |
+  | Inscription | 347 | 12 / 142 / 193 |
+  | Engineering | 250 | 4 / 77 / 169 |
+  | Alchemy | 104 | 0 / 24 / 80 |
+  | Enchanting | 89 | 3 / 42 / 44 |
+
+  By expansion: Classic 2,259, TBC 2,042, WotLK 4,382. By source: raid 3,658, dungeon 1,944, tier 1,471,
+  world 1,616.
+- **Recipe item:** shaped like stock recipes: class 9 with the profession's subclass, spell 483 teaches the
+  craft, profession and rank required, **BoE**. Uncommon, or rare when the output is epic. Named Plans,
+  Pattern, Schematic, Design, Formula, Recipe or Technique. Item level follows stock recipes: skill ÷ 5 up
+  to 300 (60), then 74 at 375 and 82 at 450. Sells for 1/10 of the output's vendor price, but at least
+  2 copper × item level² (8s at ilvl 20, 1.28g at ilvl 80).
+- **Craft spell:** a copy of a stock craft of the profession, so tools, focus, cast time and visual come with
+  it: 3292 BS, 2149 LW, 2386 Tailoring, 3956 Engineering (Green Tinted Goggles: Arclight Spanner, no
+  anvil), 25280 JC, 14293 Enchanting, 11459 Alchemy, 59475 Inscription. Guns and crossbows copy 3936 Deadly
+  Blunderbuss instead (anvil, hammer and spanner), as every stock gun craft needs the anvil. It creates 1 of
+  the stock item. AcquireMethod 0, so recipes are the only way to learn it.
+- **Skill** from item level. Classic: 5 × ilvl, capped at 300 (RFC ilvl 18 → 90). TBC: 300–375 over
+  ilvl 66–115. WotLK: 350–450 over ilvl 130–200. Yellow at +20, grey at +50.
+
+**Costs.** An item that also drops outside boss loot (world mobs, trash, chests, world-drop references)
+is costed as **world**, so 13066 Wyrmslayer Spaulders cost Mithril and a grinding stone rather than
+Blackwing Scales. Otherwise the source is the item's raid if it has one, then its dungeon (most common boss
+source, lowest map on a tie). Base mats come from the profession's tier table: bars for
+BS/Engineering/JC, leather, cloth bolts, dusts, herbs, inks. Tiers follow the Salvage bands; TBC is T6 and
+WotLK is T7. Counts are green 3, blue 5, epic 7, +2 for 2H, chest, legs and robes. That is about 1.5–2×
+what Salvage returns. A secondary mat is added: grinding stone, parts, gem, thread, lesser essence, vial
+or parchment.
+
+| Source | Extra cost (on top of base + secondary mats) |
+|---|---|
+| Dungeon | instance tokens: green 2, blue 3, epic 4 (+1 epic from a final boss, +2 heroic); blue and epic also 1 Relic Shard of the expansion |
+| Raid | instance tokens: green 3, blue 4, epic 5 (+1 on 25-man or 10-heroic, +2 on 25-heroic); 1 essence (2 for epics from 25-man or heroic) |
+| World | no token; epics add the tier's rare mat (Shadowgem … Arcane Crystal, Living Ruby, Scarlet Ruby) |
+| Tier | the vendor exchange's full cost (tier token; for T10 heroic also the base piece; Trophy of the Crusade pieces also the emblems) + 2 essences + epic base mats |
+
+Examples (from `apps/craft-conversion/report.json`):
+
+| Item | Recipe | Cost |
+|---|---|---|
+| Cruel Barb (VanCleef, blue) | 110153 Plans, BS 120 | Bronze Bar ×5, Coarse Grinding Stone ×2, Defias Doubloon ×3, Azerothian Relic Shard |
+| Drake-Mounted Crossbow (Ingvar heroic, epic) | 114442 Schematic, Eng 450 | Saronite Bar ×7, Handful of Cobalt Bolts ×2, Utgarde Rune ×7, Northrend Relic Shard |
+| The Decapitator (Malchezaar, epic) | 112825 Plans, BS 375 | Adamantite Bar ×7, Mote of Earth ×3, Karazhan Tome Page ×5, Fel-Touched Essence |
+| Glorenzelg (Lich King 25H, epic 2H) | 118006 Plans, BS 450 | Saronite Bar ×9, Crystallized Earth ×3, Frozen Throne Shard ×7, Titanic Essence ×2 |
+| Heroes' Dreadnaught Helmet (T7) | Plans, BS 450 | Saronite Bar ×7, Crystallized Earth ×3, Helm of the Lost Protector, Titanic Essence ×2 |
+
+**Instance tokens.** 100607–100679, one per dungeon or raid, first assigned in map-id order and now pinned in
+`ids.json`, so a later instance takes the next free id and never shifts the others. Heroic, 10 and 25 share
+one token. RFC keeps the Ragefire Ember 100606. Dungeon tokens are uncommon and raid tokens rare. All are
+Trade Goods, stack 200, unbound, and have no vendor price. Each has a name and a one-line flavour in the
+Ember's style, for example Defias Doubloon, Scarlet Insignia, Molten Core Fragment, Karazhan Tome Page,
+Utgarde Rune and Frozen Throne Shard. Full list: `apps/craft-conversion/tokens.py`.
+- **Dungeon bosses** drop their token next to the Relic Shard, with the same count: 1, 2 from a final boss,
+  +1 heroic. Boss chests that had no shard row get the same count: BRD Relic Coffer, Chest of the Seven and
+  Secret Safe, Gordok Tribute, Sothos and Jarien's Heirlooms, Lord Valthalak, Cache of the Legion, Cache of
+  Eregos, Ice Chest.
+- **Final bosses:** the encounter data's last boss per wing or raid, the phase-1 hand list, and Yogg-Saron
+  and Algalon (Ulduar has no last-encounter flag; Algalon's Gift of the Observer is a final chest). Onyxia,
+  Malygos, Sartharion and Toravon are already final in the data.
+- **Raid boss loot** (every creature or chest whose loot now drops recipes): 3 tokens (final 5), +1 on
+  25-man or 10-heroic, +2 on 25-heroic. Plus 2 essences of the expansion (final 4), +1 on 25-man or heroic.
+  A Molten Core clear gives about 32 tokens and 22 essences, which is about 6 epic crafts in tokens.
+  With the raid cap of 5 that is about one item per player per clear, as the owner asked ("one item's worth
+  for the group").
+- **Raid essences:** 100601 Primordial (Classic), 100603 Fel-Touched (TBC), 100605 Titanic (WotLK). Epic,
+  unbound, stack 200.
+- 967 token and essence loot rows are added, all at 100%.
+
+**Tier tokens.** The 124 class-15 tier tokens (T4–T10 Fallen/Vanquished/Forgotten/Lost/Wayward/Grand,
+Marks of Sanctification, Trophy of the Crusade) still drop from bosses. They are now unbound reagents.
+- Each of the 1,471 pieces they bought becomes a craft. The profession follows armor type: plate is
+  Blacksmithing, leather and mail are Leatherworking, cloth is Tailoring. This includes the Merciless
+  Gladiator pieces some token vendors sold.
+- The 2,016 token-exchange vendor rows are removed (backed up). Instead, the same 39 vendors sell the
+  recipes in the same slots for gold: ilvl ÷ 2 gold, at least 20 (T4 60g, T10 125–135g).
+- The stock data has the Exotic Gear Purveyor exchanging T4 tokens for Gladiator pieces, so it now sells
+  those Gladiator recipes. This is left as the stock data has it.
+- Classic T1/T2 drop directly from bosses and convert like any boss gear.
+
+**Binding.** Converted items that drop only in dungeons (no raid source) become **BoE**, so the crafted copy
+can be sold. Raid and tier gear stays BoP. If an item drops in both, raid wins.
+- Recipes are BoE. Instance tokens, essences, Relic Shards 100600/100602/100604, the Ragefire Ember and the
+  tier tokens are unbound and tradeable.
+- 2,219 `item_template.bonding` changes, all backed up in `custom_craft_item_backup`.
+
+**Backup and revert.**
+
+| Table | Holds |
+|---|---|
+| `custom_craft_loot_backup` | Every stock loot row that changed (12 tables; `TableName` + key) with its replacement `NewItem` |
+| `custom_craft_item_backup` | Stock `bonding` of every item whose binding changed |
+| `custom_craft_vendor_backup` | Every removed token-exchange row |
+| `custom_craft_condition_backup` | Every stock loot condition moved to a recipe (`NewEntry` = recipe item) |
+| `custom_craft_added_loot` | Token and essence rows that were added |
+| `custom_craft_recipe` | Gear item → recipe item, spell, skill line, source, `Custom` (1 = made by the file) |
+
+The file first restores everything from these tables, then transforms again, so applying it twice gives the
+same tables (checked with `CHECKSUM TABLE`). `revert.sql` returns every touched table, including
+`conditions`, to its stock checksum and drops the custom tables. A re-apply puts the backup back over any
+upstream change to a converted row. The generator warns when a backed-up row no longer matches the DB
+(see `apps/craft-conversion/README.md`).
+
+**Notes.**
+- mod-salvage needed no change. It finds the new crafts (it scans every spell), so converted items now count
+  as crafted. They salvage for at most 25% of the main reagent. That also applies to a world green that
+  became a recipe elsewhere.
+- The RFC pilot drop group 9101000 is retired. Its rows are gone from the DB, and the pilot file only
+  deletes them now. The six RFC recipes drop in place of their items (Jergosh: Chanting Blade 20%,
+  Cavedweller Bracers 40%, Robe of Evocation 40%; Taragaman: Cursed Felblade 20%, Crystalline Cuffs 40%,
+  Subterranean Cape 40%).
+- Badge and emblem vendor gear is out of scope (follow-up bead).
 
 ## Tuning knobs
 - Exact mob health/damage per dungeon/raid — **TBD via playtest** (I'll tune up/down on your call).

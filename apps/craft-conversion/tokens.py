@@ -1,0 +1,98 @@
+"""Instance tokens: one per dungeon or raid (heroic and 10/25 share it). map id -> (name, flavour, displayid).
+
+Ids are given in map-id order from 100607 (Ragefire Chasm keeps its pilot token, Ragefire Ember 100606).
+"""
+
+RAGEFIRE_MAP, RAGEFIRE_EMBER = 389, 100606
+TOKEN_FIRST = 100607
+TOKEN_LAST = 100699
+
+TOKENS = {
+    # Classic dungeons
+    33: ("Shadowfang Moonstone", "Pried from a cracked window of Arugal's keep. It glows under the full moon.", 13291),
+    34: ("Stockade Shackle", "Rusted iron from the cells beneath Stormwind. The lock is long gone.", 6708),
+    36: ("Defias Doubloon", "Minted in the dark of the Deadmines. VanCleef paid his crew in these.", 34104),
+    43: ("Wailing Fang", "Shed by a dreaming beast in the Wailing Caverns. It is still damp.", 2460),
+    47: ("Razorfen Thorn", "Snapped from the great vines of Razorfen Kraul. It draws blood easily.", 30600),
+    48: ("Blackfathom Pearl", "Cold and black, from the drowned temple of Blackfathom Deeps.", 16209),
+    70: ("Uldaman Tablet Shard", "A fragment of titan script from the vaults of Uldaman. The runes still hum.", 18204),
+    90: ("Irradiated Cog", "Salvaged from the ruins of Gnomeregan. It ticks faintly.", 7840),
+    109: ("Atal'ai Idol Shard", "Broken from an idol in the Sunken Temple. It smells of swamp and old blood.", 34150),
+    129: ("Deathshead Bone", "From the barrows of Razorfen Downs. It is colder than it should be.", 13806),
+    189: ("Scarlet Insignia", "Torn from a Scarlet tabard. The zeal has not faded from the thread.", 11990),
+    209: ("Sandfury Scarab", "A golden scarab from the sands of Zul'Farrak. It still twitches.", 34159),
+    229: ("Blackrock Brand", "A cinder-iron brand from Blackrock Spire. It bears the mark of the Black Dragonflight.",
+          18725),
+    230: ("Dark Iron Rivet", "Forged in the heart of Blackrock Depths. It never quite cools.", 7389),
+    289: ("Necromantic Residue", "Scraped from a ritual circle in the Scholomance. It smells of grave dirt.", 23291),
+    329: ("Stratholme Ash", "A handful of ash from burning Stratholme. It never settles.", 54967),
+    349: ("Maraudon Crystal", "A violet crystal from the caves of Maraudon. The centaur call it Theradras' tears.",
+          29731),
+    429: ("Eldre'Thalas Shard", "Chipped from the pylons that bound Immol'thar in Dire Maul. It still crackles.",
+          35016),
+    # Burning Crusade dungeons
+    269: ("Sand of the Morass", "A pinch of sand from the Black Morass. It falls upward.", 43101),
+    540: ("Shattered Hand Iron", "A shard of a Shattered Hand blade. Kargath's warriors break them on purpose.", 38645),
+    542: ("Blood Furnace Ichor", "Fel blood drawn from the vats of the Blood Furnace. It boils at a touch.", 19312),
+    543: ("Bonechewer Trophy", "Taken from the watch on Hellfire Ramparts. The orcs kept count.", 7048),
+    545: ("Steamvault Condensate", "Water wrung from Lady Vashj's steam pumps. It never cools.", 41686),
+    546: ("Underbog Spore", "A spore pod from the Underbog. Do not breathe near it.", 7328),
+    547: ("Slave Pens Manacle", "Struck from a prisoner of the Slave Pens. The naga kept many.", 22477),
+    552: ("Arcatraz Cell Key", "Opens a cell in the Arcatraz. The prisoner is best left inside.", 36675),
+    553: ("Botanica Seed", "A seed from the gardens of the Botanica. It sprouts when you look away.", 7287),
+    554: ("Mechanar Gear", "A gear from the engines of the Mechanar. It turns on its own.", 7371),
+    555: ("Shadow Labyrinth Rune", "Carved by the Shadow Council in the halls of Auchindoun. Whispers seep from it.",
+          32905),
+    556: ("Sethekk Feather", "A plume from the Sethekk Halls. It flutters without wind.", 37681),
+    557: ("Mana-Tombs Ether", "Bottled ether from the Mana-Tombs. The ethereals want it back.", 50630),
+    558: ("Auchenai Spirit Bead", "A bead from the crypts of Auchindoun. Restless spirits cling to it.", 42151),
+    560: ("Durnholde Coin", "A coin from an age that already passed. It is newly minted.", 23717),
+    585: ("Magister's Cinder", "A cinder from the terrace of Kael'thas. Fel still burns in it.", 33967),
+    # Wrath of the Lich King dungeons
+    574: ("Utgarde Rune", "Hewn from the stones of Utgarde Keep. Vrykul blood has dried on it.", 35465),
+    575: ("Ymirjar Trophy", "Awarded by King Ymiron to his champions in Utgarde Pinnacle. He wants it back.", 6494),
+    576: ("Nexus Crystal Shard", "A splinter of the Nexus. Raw magic leaks from its edges.", 37755),
+    578: ("Oculus Eye", "An eye of the Oculus, still staring. It follows you.", 22652),
+    595: ("Infinite Sand", "Sand from an Infinite Dragonflight hourglass. Stratholme burns in every grain.", 56462),
+    599: ("Titan Stone Chip", "Chipped from the Halls of Stone. It hums one low note.", 49298),
+    600: ("Drakkari Juju", "A charm of the trolls of Drak'Tharon Keep. Scourge rot clings to it.", 27471),
+    601: ("Azjol-Nerub Carapace", "A chip of nerubian carapace from Azjol-Nerub. It clicks when shaken.", 56645),
+    602: ("Lightning-Forged Bolt", "Struck in the Halls of Lightning. It sparks against your fingers.", 55240),
+    604: ("Gundrak Effigy", "A loa idol from Gundrak. Its eyes are sewn shut.", 16456),
+    608: ("Violet Hold Sigil", "Issued to the defenders of the Violet Hold. Each sealed portal earns another.", 31029),
+    619: ("Ahn'kahet Eye", "A glowing eye from the Old Kingdom. Something old looks back through it.", 55243),
+    632: ("Weeping Soulfragment", "A soul fragment from the Forge of Souls. It weeps quietly.", 63877),
+    650: ("Argent Bout Writ", "Proof of a bout won in the Argent Coliseum. Tirion signs each one.", 55297),
+    658: ("Saronite Splinter", "A splinter of saronite from the Pit. It whispers to you.", 57335),
+    668: ("Reflection Shard", "A sliver of the mirrors of the frozen halls. Your reflection does not blink.", 43520),
+    # Raids
+    249: ("Onyxian Scale", "A black scale from Onyxia's hoard. It is warm and hard as iron.", 20914),
+    309: ("Hakkari Mojo", "Bad juju from Hakkar's temple in Zul'Gurub. Shake it and something shakes back.", 32745),
+    409: ("Molten Core Fragment", "A fragment of the Firelord's domain. It drips like candle wax.", 28841),
+    469: ("Blackwing Scale", "A scale from Nefarian's brood. Each one cost a dragon.", 26374),
+    509: ("Ruins Scarab", "A scarab from the Ruins of Ahn'Qiraj. It tries to burrow into your palm.", 34156),
+    531: ("Qiraji Idol Shard", "A broken idol from the temple of the Old God. It dreams.", 33547),
+    532: ("Karazhan Tome Page", "A page from Medivh's library. The words rearrange themselves.", 1103),
+    533: ("Necropolis Bone", "Bone from the floating necropolis. The Lich King knows you have it.", 13799),
+    534: ("Hyjal Cinder", "From the ashes of the battle for Mount Hyjal. The World Tree is still in it.", 41683),
+    544: ("Magtheridon's Chain Link", "A link from the chains of Magtheridon. He hates you for taking it.", 39487),
+    548: ("Serpentshrine Pearl", "A pearl from Lady Vashj's sanctum. It holds back the tide.", 12310),
+    550: ("Tempest Shard", "A shard from the fortress of Tempest Keep. It hums with stolen naaru light.", 39938),
+    564: ("Illidari Sigil", "A sigil of Illidan's Black Temple. Fel fire licks its edges.", 45597),
+    565: ("Gronn Tooth", "A tooth from Gruul's lair, the size of a fist.", 2460),
+    568: ("Amani War Charm", "A war charm of the Amani. Zul'jin's warriors wore these.", 31846),
+    580: ("Sunwell Mote", "A mote of the restored Sunwell's light. It warms the soul.", 37215),
+    603: ("Ulduar Rune", "A titan rune from Ulduar. Yogg-Saron whispers between its lines.", 54441),
+    615: ("Obsidian Sanctum Scale", "A scale from the Obsidian Sanctum. Twilight shimmers on it.", 56639),
+    616: ("Eternity Prism", "A prism from Malygos' platform. Arcane light bends around it.", 18707),
+    624: ("Watcher's Stone", "Stone from the Vault of Archavon. The watchers are made of it.", 52908),
+    631: ("Frozen Throne Shard", "Ice from Icecrown Citadel. It is colder than death.", 60021),
+    649: ("Crusader's Seal", "A seal of the Argent Crusade, won in the Coliseum.", 60436),
+    724: ("Twilight Ember", "An ember from the Ruby Sanctum. Halion's flame burns inside.", 55236),
+}
+
+ESSENCES = {   # raid essences (ids reserved in design/id-ranges.md), by expansion
+    0: (100601, "Primordial Essence", "Wrung from the ancient powers that fell in Azeroth's great raids.", 23285),
+    1: (100603, "Fel-Touched Essence", "Distilled from the fel-soaked lords of Outland's great raids.", 39424),
+    2: (100605, "Titanic Essence", "Drawn from the titan-forged and undead lords of Northrend's great raids.", 56465),
+}

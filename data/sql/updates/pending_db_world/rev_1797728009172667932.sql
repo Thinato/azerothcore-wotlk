@@ -4,8 +4,9 @@
 --     (Oggleflint, Jergosh, Bazzalan 1 each, Taragaman 2), 100%.
 --   * Six craft spells 104000-104005 make the RFC boss items themselves (all stock BoP, so the crafted
 --     copy is soulbound to the crafter). Each costs 3 Ragefire Ember + 1 Azerothian Relic Shard + base mats.
---   * Six recipe items 101000-101005 (BoE) teach them; one reference group 9101000 holds all six at equal
---     odds: Taragaman drops one at 100%, Jergosh at 25%.
+--   * Six recipe items 101000-101005 (BoE) teach them. They drop in place of the six items through the craft
+--     conversion (rev_1797736111634163044.sql); the pilot drop group 9101000 (Taragaman 100%, Jergosh 25%) is
+--     retired, and its DELETEs below stay so a re-apply removes it.
 -- Client side: build_client_patch.py picks up the spell, skill line and item rows (all ids >= 100000).
 -- Re-runnable: every INSERT is preceded by a DELETE that names only these custom ids.
 --
@@ -50,22 +51,14 @@ INSERT INTO `skilllineability_dbc` (`ID`,`SkillLine`,`Spell`,`RaceMask`,`ClassMa
 (104004,197,104004,0,0,0,0,90,0,0,140,110,0,0),
 (104005,197,104005,0,0,0,0,90,0,0,140,110,0,0);
 
--- Recipe drop group: one of the six recipes, equal odds
+-- Retired recipe drop group (the craft conversion drops the recipes in place of the items)
 DELETE FROM `reference_loot_template` WHERE `Entry` IN (9101000);
-INSERT INTO `reference_loot_template` (`Entry`, `Item`, `Reference`, `Chance`, `QuestRequired`, `LootMode`, `GroupId`, `MinCount`, `MaxCount`, `Comment`) VALUES
-(9101000,101000,0,0,0,1,1,1,1,'Ragefire Chasm recipes - Plans: Chanting Blade'),
-(9101000,101001,0,0,0,1,1,1,1,'Ragefire Chasm recipes - Plans: Cursed Felblade'),
-(9101000,101002,0,0,0,1,1,1,1,'Ragefire Chasm recipes - Pattern: Cavedweller Bracers'),
-(9101000,101003,0,0,0,1,1,1,1,'Ragefire Chasm recipes - Pattern: Robe of Evocation'),
-(9101000,101004,0,0,0,1,1,1,1,'Ragefire Chasm recipes - Pattern: Crystalline Cuffs'),
-(9101000,101005,0,0,0,1,1,1,1,'Ragefire Chasm recipes - Pattern: Subterranean Cape');
 
--- Boss rows (lootid = entry for all four): ember like the shards, recipe reference from Jergosh and Taragaman
+-- Boss rows (lootid = entry for all four): ember like the shards; the DELETE also removes the retired recipe
+-- reference rows (Item 9101000) from Jergosh and Taragaman
 DELETE FROM `creature_loot_template` WHERE `Entry` IN (11517, 11518, 11519, 11520) AND `Item` IN (100606, 9101000);
 INSERT INTO `creature_loot_template` (`Entry`, `Item`, `Reference`, `Chance`, `QuestRequired`, `LootMode`, `GroupId`, `MinCount`, `MaxCount`, `Comment`) VALUES
 (11517,100606,0,100,0,1,0,1,1,'Oggleflint - Ragefire Ember x1'),
 (11518,100606,0,100,0,1,0,1,1,'Jergosh the Invoker - Ragefire Ember x1'),
-(11518,9101000,9101000,25,0,1,0,1,1,'Jergosh the Invoker - Ragefire Chasm recipe'),
 (11519,100606,0,100,0,1,0,1,1,'Bazzalan - Ragefire Ember x1'),
-(11520,100606,0,100,0,1,0,2,2,'Taragaman the Hungerer - Ragefire Ember x2'),
-(11520,9101000,9101000,100,0,1,0,1,1,'Taragaman the Hungerer - Ragefire Chasm recipe');
+(11520,100606,0,100,0,1,0,2,2,'Taragaman the Hungerer - Ragefire Ember x2');

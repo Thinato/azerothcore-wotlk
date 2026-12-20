@@ -35,6 +35,12 @@ same amount.
    binds everyone inside permanently, so changing difficulty or group members cannot give a fresh
    instance either.
 
+4. **Revival haste.** A player who comes back to life inside a dungeon or raid more than 40 yards from
+   their corpse (the ghost run: the core resurrects a ghost at the instance entrance) gets Spirit's Haste,
+   spell 100103: +150% run speed for 60 s. It ends on entering combat and on leaving the instance. The
+   spell row is in `data/sql/updates/pending_db_world/rev_1797806113644073826.sql`; the client patch
+   (`apps/client-patch`) ships its icon and tooltip.
+
 ## How it works
 
 | Part | Hook | Notes |
@@ -48,6 +54,7 @@ same amount.
 | Manual reset off | `ServerScript::CanPacketReceive` | Drops `CMSG_RESET_INSTANCES`. |
 | First-kill binds | `UnitScript::OnUnitDeath` | On a player-side kill in a dungeon or raid, calls `InstanceMap::PermBindAllPlayers()` unless the save is already non-resettable and every non-GM player inside is permanently bound. See "Closing early resets" below. |
 | Timed reset | `WorldScript::OnStartup` / `OnUpdate` | See below. |
+| Revival haste | `PlayerScript::OnPlayerResurrect`, `OnPlayerEnterCombat`, `OnPlayerMapChanged` | In `mod_content_scaling_revival_haste.cpp`. `OnPlayerResurrect` runs at the end of `Player::ResurrectPlayer`, while the corpse location is still set. The buff is cast triggered. The instance id it was given in is kept in the player's `CustomData`; arriving on another map or instance removes it, a relog in the same instance keeps it. |
 
 ### Who is scaled
 

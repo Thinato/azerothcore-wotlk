@@ -183,6 +183,26 @@ All of these are **starting constants for playtest**. Change them in the conf, n
   since. Binding on entry was rejected: a player who zones into the wrong copy or difficulty would be
   locked out of it for up to 4 hours.
 
+### Revival haste (Spirit's Haste)
+- **Problem (owner playtest, Ragefire Chasm):** after a death, the run from the entrance back through the
+  cleared part of the instance is slow and tedious, and it repeats on every retry.
+- **Buff:** spell **100103 Spirit's Haste**, +150% run speed (2.5×) for 60 s. Cloned from Sprint (aura
+  `SPELL_AURA_MOD_INCREASE_SPEED`), no cooldown, no cost, positive and cancellable. Row in
+  `rev_1797806113644073826.sql`; the client patch ships it in `Spell.dbc` for the icon and tooltip.
+- **When:** `OnPlayerResurrect` (end of `Player::ResurrectPlayer`), if the player is in a dungeon or raid
+  (`Map::IsDungeon()`, never a battleground or arena), the released corpse is on this map and the player is
+  more than `ContentScaling.RevivalHaste.MinDistance` (40) yards from it. This is the ghost run: the core
+  resurrects a ghost that enters the instance of its corpse at the entrance (`HandleMoveWorldportAck`).
+  Reclaiming the corpse (39-yard radius) gives nothing, nor do resurrections without a released corpse
+  (resurrect spells before release, soulstone, reincarnation). The areatrigger revive in `MiscHandler`
+  happens outside the instance (the player cannot enter), so it gives nothing either.
+- **Ends:** on entering combat (`ContentScaling.RevivalHaste.BreakOnCombat`, default on), so it cannot be
+  used to run past pulls, and when the player arrives on another map or instance. A relog inside the same
+  instance keeps it.
+- Resurrection sickness is cast after the hook and does not touch speed. The buff does not stack with
+  other run-speed buffs (the core uses the highest `MOD_INCREASE_SPEED`); mounts are not allowed indoors.
+- Code: `modules/mod-content-scaling/src/mod_content_scaling_revival_haste.cpp`, its own `PlayerScript`.
+
 ### What remains
 - Build and playtest. Tune the multipliers per category, then add per-map overrides for outliers.
 - Per-mob-tier multipliers, once mob tiers are classified.

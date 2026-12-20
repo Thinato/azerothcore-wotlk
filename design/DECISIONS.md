@@ -383,3 +383,11 @@ Format: **date — area — decision.** *Why:* reasoning.
   - *Why:* crafting is the game's center. Every piece of gear now goes through a crafter, bosses still
     decide which recipe drops, tokens make each instance its own farm, and BoE dungeon gear gives crafters
     something to sell.
+- **2026-12-20 — Content scaling —** Players who come back to life inside a dungeon or raid more than 40 yards
+  from their corpse get **Spirit's Haste** (spell 100103): +150% run speed (2.5×) for 60 s. It is removed on
+  entering combat and on leaving the instance. Done in `mod-content-scaling` (`OnPlayerResurrect`), not by
+  moving the resurrection point. *Why:* in the owner's Ragefire Chasm playtest, retrying the dungeon was fun but
+  the slow run back through the already cleared instance after every death was tedious. 60 s at 2.5× covers a
+  typical 5-man run-back. Breaking on combat means it only shortens empty corridors and cannot be used to run
+  past or skip fights. Corpse reclaims (within 39 yards) get nothing, so it is not a reward for dying near the
+  body.

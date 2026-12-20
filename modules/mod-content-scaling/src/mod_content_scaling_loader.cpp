@@ -16,9 +16,11 @@
  */
 
 void AddSC_mod_content_scaling();
+void AddSC_mod_content_scaling_revival_haste();
 
 // Loader name is derived by modules/CMakeLists.txt from the directory name ("-" -> "_").
 void Addmod_content_scalingScripts()
 {
     AddSC_mod_content_scaling();
+    AddSC_mod_content_scaling_revival_haste();
 }

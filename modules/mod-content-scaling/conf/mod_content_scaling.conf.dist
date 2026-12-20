@@ -231,3 +231,45 @@ ContentScaling.Reset.BindOnFirstKill = 1
 #        Default:     100001
 
 ContentScaling.Reset.WorldStateId = 100001
+
+#
+# Revival haste
+# -------------
+#    ContentScaling.RevivalHaste.Enable
+#        Description: A player who comes back to life inside a dungeon or raid, more than MinDistance
+#                     yards from their released corpse, gets a run-speed buff for the run back through
+#                     the instance. In practice: the ghost run, where the core resurrects the player at
+#                     the instance entrance. Reclaiming the corpse and resurrections without a released
+#                     corpse (resurrect spells before release, soulstone, reincarnation) give nothing.
+#                     Battlegrounds and arenas are never affected.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ContentScaling.RevivalHaste.Enable = 1
+
+#
+#    ContentScaling.RevivalHaste.SpellId
+#        Description: Spell cast on the player (triggered). The default is the custom spell Spirit's Haste
+#                     (+150% run speed for 60 s, spell_dbc row in the module's world SQL; the client patch
+#                     ships its icon and tooltip). Registered in design/id-ranges.md. 0 disables.
+#        Default:     100103
+
+ContentScaling.RevivalHaste.SpellId = 100103
+
+#
+#    ContentScaling.RevivalHaste.MinDistance
+#        Description: Minimum distance in yards between the player and the corpse at resurrection. Keep it
+#                     above the corpse reclaim radius (39 yards), so a corpse reclaim gives nothing.
+#        Default:     40
+
+ContentScaling.RevivalHaste.MinDistance = 40
+
+#
+#    ContentScaling.RevivalHaste.BreakOnCombat
+#        Description: Remove the buff when the player enters combat, so it cannot be used to run past
+#                     fights. The buff is always removed when the player arrives on another map or
+#                     instance.
+#        Default:     1 - (Enabled)
+#                     0 - (Disabled)
+
+ContentScaling.RevivalHaste.BreakOnCombat = 1

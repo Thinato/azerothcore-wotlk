@@ -93,6 +93,10 @@ Profession abilities in use (`mod-salvage`, `rev_1797730027976021173.sql`): **10
 **105001** Salvage Leather (Leatherworking), **105002** Salvage Cloth (Tailoring), **105003** Salvage Parts
 (Engineering); their `skilllineability_dbc` rows reuse the spell id. Next free: 105004.
 
+System spells in use (100000–100199): **100103** Spirit's Haste (`mod-content-scaling` revival haste,
++150% run speed for 60 s, `rev_1797806113644073826.sql`). Next free: 100104 (100001 and 100099–100102 are
+upstream).
+
 Borrowed Blizzard spell: **47101** "Test Riding Crop Enchant" is the use spell of every upgrade kit; it is
 bound to `spell_item_enhancement_kit` in `spell_script_names`. Do not give it to any other item.
 

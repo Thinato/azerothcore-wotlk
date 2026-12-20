@@ -264,6 +264,46 @@ Dalaran (both got the quest-giver flag). No XP or money. Pinned in `custom_quest
 - Map which mats each **mob tier** drops → the top recipe/enhancement tiers (see
   [mob-tiers.md](mob-tiers.md)).
 
+### Boss-themed recipes (pilot: Ragefire Chasm)
+Owner request (third playtest): each dungeon gets a flavoured token, and its bosses' gear becomes craftable.
+Built in `data/sql/updates/pending_db_world/rev_1797728009172667932.sql` (data only; DELETEs name only
+custom ids).
+
+- **Token:** **Ragefire Ember** 100606, "A coal from the fires beneath Orgrimmar. It is still warm."
+  Trade Goods / Other, uncommon, BoP, stack 100, no vendor value, fire-mote icon. Drops at 100% from every
+  RFC boss with the same counts as the shards: Oggleflint, Jergosh, Bazzalan 1, Taragaman 2 (5 per run).
+- **Crafts** (spell = recipe item + 3000, `skilllineability_dbc` id = spell id): each makes 1 of the stock
+  boss item. Skill 90 to learn; yellow 110, green 125, grey 140 (skill-ups up to the 100 gate and past it).
+  Cost = 3 Embers + 1 Azerothian Relic Shard + base mats a bit above a stock green of skill 90–110.
+
+  | Spell | Recipe item | Profession | Makes | Base mats |
+  |---|---|---|---|---|
+  | 104000 | 101000 Plans: Chanting Blade | Blacksmithing (anvil, hammer) | 14151 Chanting Blade | Bronze Bar ×8, Weak Flux ×4, Shadowgem, Medium Leather ×2 |
+  | 104001 | 101001 Plans: Cursed Felblade | Blacksmithing (anvil, hammer) | 14145 Cursed Felblade | Bronze Bar ×10, Weak Flux ×4, Moss Agate, Medium Leather ×2 |
+  | 104002 | 101002 Pattern: Cavedweller Bracers | Leatherworking | 14147 Cavedweller Bracers (mail) | Medium Leather ×8, Bronze Bar ×2, Fine Thread ×2 |
+  | 104003 | 101003 Pattern: Robe of Evocation | Tailoring | 14150 Robe of Evocation | Bolt of Woolen Cloth ×6, Fine Thread ×3, Shadowgem |
+  | 104004 | 101004 Pattern: Crystalline Cuffs | Tailoring | 14148 Crystalline Cuffs | Bolt of Woolen Cloth ×4, Fine Thread ×2, Tigerseye |
+  | 104005 | 101005 Pattern: Subterranean Cape | Tailoring | 14149 Subterranean Cape | Bolt of Woolen Cloth ×5, Fine Thread ×2, Gray Dye |
+
+- **Recipe items:** class 9 like stock plans/patterns (spell 483 consumes the item and teaches the craft),
+  **BoE**, uncommon, requires the profession at 90. AcquireMethod 0: no trainer, no auto-learn. One drop
+  group, reference 9101000 (the six recipes, equal odds): **Taragaman 100%, Jergosh 25%**. Duplicates sell
+  or trade.
+- **Binding:** all six boss items are stock BoP, so the crafted copy is soulbound to the crafter. The boss
+  drops themselves are unchanged.
+- **Client:** the spells, skill line rows and items flow into `patch-enUS-4.MPQ` through
+  `apps/client-patch/build_client_patch.py` (ids ≥ 100000); the worldserver needs a restart for the DBC rows.
+
+**Roll-out pattern for the next dungeons:**
+1. Token = next free item id from 100607, named after the dungeon with flavour text; drops from every boss
+   with the boss's Relic Shard count (1, final boss 2, +1 heroic).
+2. One craft per boss gear item (or a curated subset for gear-heavy dungeons), assigned to the profession
+   that makes that armor/weapon type; recipe items take the next block in 101000+, spells = item + 3000.
+3. Skill: required ≈ the dungeon's item level band in skill (RFC ilvl 18 → 90), yellow +20, green +35,
+   grey +50; keep it under the next milestone gate where possible.
+4. Cost: 3 tokens + 1 Relic Shard of the expansion + base mats a bit above a stock green of that skill.
+5. One reference group per dungeon in 9101000+: final boss 100%, one mid boss 25%.
+
 ## Tuning knobs
 - Exact mob health/damage per dungeon/raid — **TBD via playtest** (I'll tune up/down on your call).
 - Mat quantity per boss vs gathering yield (faster, not trivializing).

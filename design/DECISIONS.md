@@ -302,3 +302,15 @@ Format: **date — area — decision.** *Why:* reasoning.
   Ragefire Chasm trash gave nothing worth fighting for; the owner chose themed mats plus Relic Shards, and the
   exchange makes shards useful from the first run, before gates and catalysts exist. The non-elite rate
   keeps add-heavy wings (Dire Maul East: 134 Whip Lashers) near the other dungeons.
+- **2026-12-19 — Boss-themed recipes —** Owner (third playtest) asked for boss-themed recipes paid with a
+  dungeon-named, flavoured token. Pilot: Ragefire Chasm (`rev_1797728009172667932.sql`). Token **Ragefire
+  Ember** 100606 (uncommon, BoP, stack 100, no vendor value) drops from every RFC boss like the Relic Shards
+  (1 each, 2 from Taragaman). Six recipes 104000–104005 craft the RFC boss items themselves (Chanting Blade,
+  Cursed Felblade: Blacksmithing; Cavedweller Bracers: Leatherworking; Robe of Evocation, Crystalline Cuffs,
+  Subterranean Cape: Tailoring) for 3 Embers + 1 Azerothian Relic Shard + base mats a little above a stock
+  green of skill 90–110. Skill 90, yellow 110, green 125, grey 140 (learnable and leveling under the 100
+  gate). Taught by BoE recipe items 101000–101005 only (no trainer, no auto-learn) from one drop group
+  9101000: Taragaman 100%, Jergosh 25%. The boss items are stock BoP, so the crafted copy is soulbound to the
+  crafter; Cavedweller Bracers are mail, made by Leatherworking anyway. *Why:* every dungeon gets its own
+  farm target (its token), Relic Shards get a crafting use beyond the Relic Exchange, and because the craft
+  is the boss item itself players can target a drop instead of waiting on the 20–40% gear roll.

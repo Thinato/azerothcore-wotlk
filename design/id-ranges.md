@@ -13,6 +13,7 @@ tops out at item entry 56806 and spell ~80864, so 100000+ is collision-free for 
 | 100400–100699 | Upgrade kits (incl. Godly/Mythical) | features/upgrade-kits.md |
 | 100700–100799 | Milestone-gate tokens / quest items | features/milestone-gates.md |
 | 100800–100999 | Woodworking products | professions/woodworking.md |
+| 101000–101999 | Boss-themed recipe items (Plans/Patterns): `recipe item = craft spell - 3000` | features/content-scaling.md |
 
 Crate families: 0 Miner, 1 Skinner, 2 Tailor, 3 Herbalist, 4 Woodcutter, 5 Fisher, 6 Cook.
 Example: Herbalist's Crate T3 = 100033.
@@ -36,7 +37,7 @@ Upgrade kits (features/upgrade-kits.md). Kit lines: 0 Plating (BS), 1 Honing (BS
 | 100500–100547 | Catalysts: `100500 + line*6 + exp*2 + kind` (exp 0 Classic/1 TBC/2 WotLK; kind 0 Godly/1 Mythical) |
 | 100548–100599 | Reserved |
 | 100600–100605 | Boss mats: Azerothian Relic Shard, Primordial Essence, Outland Relic Shard, Fel-Touched Essence, Northrend Relic Shard, Titanic Essence |
-| 100606–100699 | Reserved (more boss mats / token catalogue) |
+| 100606–100699 | Dungeon tokens (one per dungeon, boss-themed recipes) + more boss mats |
 
 Upgrade kits in use (mod-item-enhancements, `rev_1797531391669389029.sql`): tiers T1–T5 of every line,
 i.e. `100400 + line*12 + 0..4` = 100400–100404, 100412–100416, 100424–100428, 100436–100440,
@@ -44,6 +45,13 @@ i.e. `100400 + line*12 + 0..4` = 100400–100404, 100412–100416, 100424–1004
 
 Boss mats in use (dungeon loot rework phase 1, `rev_1797650962606462106.sql`): Relic Shards **100600**
 Azerothian, **100602** Outland, **100604** Northrend. Essences 100601 / 100603 / 100605: not created yet.
+
+Dungeon tokens in use (boss-themed recipes, `rev_1797728009172667932.sql`): **100606** Ragefire Ember
+(Ragefire Chasm). Next dungeon takes the next free id from 100607.
+
+Boss-themed recipe items in use (same file): **101000–101005** Ragefire Chasm (Plans: Chanting Blade,
+Plans: Cursed Felblade, Pattern: Cavedweller Bracers, Pattern: Robe of Evocation, Pattern: Crystalline Cuffs,
+Pattern: Subterranean Cape). Allocate each dungeon a contiguous block, in roll-out order.
 
 Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining, 1 Herbalism,
 2 Skinning, 3 Woodcutting, 4 Fishing, 5 Blacksmithing, 6 Leatherworking, 7 Tailoring, 8 Woodworking,
@@ -63,6 +71,10 @@ Milestone gates (features/milestone-gates.md). Profession index `prof`: 0 Mining
 | 101000–101999 | Upgrade-kit recipes: kits `101000 + line*12 + (tier-1)` (to 101095); catalysts `101100 + line*6 + exp*2 + kind` (to 101147) |
 | 102000–102999 | Woodworking recipes |
 | 103000–103999 | Milestone-gate spells: `103000 + prof*10 + g` (g 0–8 = gates 100–900, 9 = Mastery perk), to 103159 |
+| 104000–104999 | Boss-themed recipe crafts (make a dungeon boss item); recipe item = spell − 3000 |
+
+Boss-themed recipe crafts in use: **104000–104005** Ragefire Chasm (`rev_1797728009172667932.sql`); their
+`skilllineability_dbc` rows reuse the spell id.
 
 Upgrade-kit recipes in use: `101000 + line*12 + 0..4` for lines 0–3 and 5–7 (35 spells, T1–T5). Joinery
 (line 4) recipes 101048–101052 are reserved but not created (no Woodworking skill line yet).
@@ -99,6 +111,7 @@ Stock entries top out at 1619100; 9100000+ is custom. In a referencing row `Item
 | 9100100–9100199 | Dungeon trash rare: `9100100 + family*10 + tier` | same |
 | 9100200–9100209 | Dungeon boss crate (random playable family): `9100200 + tier` | same |
 | 9100210–9100999 | Reserved (loot rework phase 2, mob tiers) | |
+| 9101000–9101999 | Boss-themed recipe drop groups, one per dungeon (one recipe, equal odds) — **in use:** 9101000 Ragefire Chasm | `rev_1797728009172667932.sql` |
 
 In use: 9100001–9100007, 9100032, 9100034–9100037 (base); 9100101–9100107, 9100132, 9100134–9100137
 (rare; Herbalist T1 has no rare pool and no Herbalist T1/T3 trash exists); 9100202–9100207 (boss crates; no

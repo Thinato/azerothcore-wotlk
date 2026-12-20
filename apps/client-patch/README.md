@@ -32,6 +32,12 @@ worldserver, for the DB side). The output is deterministic: same DB + same base 
 `patch-enUS-4.MPQ.<timestamp>.bak`, and deletes `<client>/Cache/WDB` (the client caches item names and
 tooltips there; it is rebuilt from server queries). Close the client first.
 
+## AddOns
+
+The UI AddOns (combined bags, unified profession window) are not part of the MPQ. They live in
+`apps/addons/` and install with `python3 apps/addons/install_addons.py` (same `--client` default as this
+script); see `apps/addons/README.md`.
+
 ## What goes into the MPQ
 
 Upstream serverside spells 100001 and 100099-100102 ship with AzerothCore's base SQL
@@ -99,7 +105,7 @@ Locale patches `patch-enUS-N.MPQ` load with the highest priority. ChromieCraft a
 - `SkillLine.dbc` entries for Woodcutting (900) and Woodworking (901), plus their `SkillLineAbility`
   rows and `SkillRaceClassInfo` / `SkillTiers` as needed; then Joinery recipes 101048-101052.
 - Client display of the raised skill cap (1000).
-- The profession UI AddOn.
+- The profession UI AddOn (in progress: `apps/addons/ArtisanCraft`).
 - Enhancement tag under item names (AddOn tooltip hook; the server does not send the step yet).
 - Item display IDs: custom items reuse stock display IDs, so no `ItemDisplayInfo.dbc` rows are needed
   until custom icons are added.

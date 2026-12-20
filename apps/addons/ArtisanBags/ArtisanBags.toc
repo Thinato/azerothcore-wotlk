@@ -1,0 +1,11 @@
+## Interface: 30300
+## Title: ArtisanBags
+## Notes: One combined bag window (and bank window) with search, category filters and sorting.
+## Author: Thinato
+## Version: 1.0.0
+## SavedVariables: ArtisanBagsDB
+Core.lua
+Items.lua
+Sort.lua
+Frame.lua
+Hooks.lua

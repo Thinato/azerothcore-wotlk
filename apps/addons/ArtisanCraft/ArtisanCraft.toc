@@ -1,0 +1,17 @@
+## Interface: 30300
+## Title: ArtisanCraft
+## Notes: Unified profession window and gear planner for every profession.
+## Author: Thinato
+## Version: 1.0.0
+## LoadOnDemand: 0
+## SavedVariables: ArtisanCraftSettings
+## SavedVariablesPerCharacter: ArtisanCraftChar
+
+Core.lua
+Data\RecipeDB.lua
+Data.lua
+Logic.lua
+Widgets.lua
+Window.lua
+Planner.lua
+Events.lua

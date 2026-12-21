@@ -1,19 +1,23 @@
--- ArtisanCraft: main window (title bar, profession rail, header, toolbar, recipe list, detail panel).
+-- ArtisanCraft: main window in the stock trade skill look (portrait frame, profession side tabs, header band,
+-- recipe list, detail with reagent buttons, bottom button bar, "By profession" / "By item slot" tabs).
 local AC = ArtisanCraft
-local C, W, Data, L = AC.C, AC.W, AC.Data, AC.Logic
+local W, Data, L = AC.W, AC.Data, AC.Logic
+local COL = AC.COLOR
+local IN = W.INNER
 
-local WIDTH, HEIGHT = 980, 620
-local TITLE_H, HEADER_H, TOOLBAR_H, RAIL_W, LIST_W = 40, 62, 40, 64, 330
-local ROW_H = 30
+local WIDTH, HEIGHT = 960, 620
+local LIST_W, ROW_H = 340, 20
+local TAB_STEP = 44                  -- side tab spacing (spell book: 32 px tab + gap)
 
-local frame                      -- ArtisanCraftFrame
+local frame                          -- ArtisanCraftFrame
 local listRows, listData = {}, {}
-local detail, header, toolbar, rail, info
+local detail, header, toolbar, info, list, bar
 local railButtons = {}
 local scanTip
 
-AC.entries = {}                  -- last trade skill scan
+AC.entries = {}                      -- last trade skill scan
 AC.qty = 1
+AC.collapsed = {}                    -- collapsed list groups, by label
 
 local function settings() return ArtisanCraftSettings end
 
@@ -22,57 +26,21 @@ local function shown(region, on)
     if on then region:Show() else region:Hide() end
 end
 
+local GROUPS = { { "source", "Source" }, { "category", "Category" }, { "slot", "Item slot" } }
+
 ------------------------------------------------------------------------------------------------------------
--- Title bar
+-- Portrait and title
 ------------------------------------------------------------------------------------------------------------
-local function buildTitleBar(f)
-    local bar = W.Panel(f, C.titlebar)
-    bar:SetPoint("TOPLEFT", 2, -2)
-    bar:SetPoint("TOPRIGHT", -2, -2)
-    bar:SetHeight(TITLE_H)
-    local sep = W.HLine(bar)
-    sep:SetPoint("BOTTOMLEFT")
-    sep:SetPoint("BOTTOMRIGHT")
-    bar:EnableMouse(true)
-    bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", function() f:StartMoving() end)
-    bar:SetScript("OnDragStop", function()
-        f:StopMovingOrSizing()
-        local p, _, rp, x, y = f:GetPoint()
-        settings().pos = { p, rp, x, y }
-    end)
-
-    local title = W.Text(bar, "GameFontNormalLarge", C.gold)
-    title:SetPoint("LEFT", 14, 0)
-    title:SetText("Professions")
-
-    f.tabProf = W.Tab(bar, "By profession", 110, 26)
-    f.tabProf:SetPoint("LEFT", title, "RIGHT", 16, 0)
-    f.tabProf:SetScript("OnClick", function() AC.SetView("profession") end)
-    f.tabSlot = W.Tab(bar, "By item slot", 100, 26)
-    f.tabSlot:SetPoint("LEFT", f.tabProf, "RIGHT", 4, 0)
-    f.tabSlot:SetScript("OnClick", function() AC.SetView("slot") end)
-
-    -- primary slot pips
-    f.slotLabel = W.Text(bar, "GameFontHighlightSmall", C.muted)
-    f.slotLabel:SetPoint("LEFT", f.tabSlot, "RIGHT", 16, 0)
-    f.slotLabel:SetText("Primary slots")
-    f.pips = {}
-    for i = 1, 6 do
-        local p = W.Panel(bar, C.gold)
-        p:SetWidth(9)
-        p:SetHeight(9)
-        p:SetPoint("LEFT", f.slotLabel, "RIGHT", 6 + (i - 1) * 12, 0)
-        f.pips[i] = p
+function AC.UpdatePortrait()
+    if not frame then return end
+    local skill = AC.currentSkill
+    if settings().view ~= "slot" and skill then
+        SetPortraitToTexture(frame.portrait:GetName(), AC.ICON[skill] or AC.ICON_UNKNOWN)
+        frame.titleText:SetText(AC.tradeOpen and AC.tradeName or Data.SkillName(skill))
+    else
+        SetPortraitTexture(frame.portrait, "player")
+        frame.titleText:SetText(settings().view == "slot" and "Crafted Gear by Item Slot" or "Professions")
     end
-    f.slotText = W.Text(bar, "GameFontHighlightSmall", C.muted)
-
-    f.planTitle = W.Text(bar, "GameFontHighlightSmall", C.muted, "RIGHT")
-    f.planTitle:SetPoint("RIGHT", -48, 0)
-
-    local close = W.Button(bar, "X", 24, 24)
-    close:SetPoint("RIGHT", -10, 0)
-    close:SetScript("OnClick", function() AC.Hide() end)
 end
 
 function AC.UpdateSlots()
@@ -83,65 +51,68 @@ function AC.UpdateSlots()
     for skill in pairs(AC.learned or {}) do
         if Data.IsPrimary(skill) then used = used + 1 end
     end
-    local shown = math.max(slots, 1)
-    if nextLevel then shown = shown + 1 end
-    for i, p in ipairs(frame.pips) do
-        if i <= shown then
-            p:Show()
-            if i <= used then W.Backdrop(p, C.gold) else W.Backdrop(p, { 0, 0, 0, 0 }, C.border) end
-        else
-            p:Hide()
-        end
-    end
-    frame.slotText:ClearAllPoints()
-    frame.slotText:SetPoint("LEFT", frame.pips[shown], "RIGHT", 8, 0)
-    local text = used .. " / " .. slots
+    local text = "Primary professions: " .. AC.ColorText(COL.white, used .. " / " .. slots)
     if nextLevel then
         local nth = ({ "1st", "2nd", "3rd" })[slots + 1] or ((slots + 1) .. "th")
-        text = text .. " · " .. nth .. " at level " .. nextLevel
+        text = text .. "  (" .. nth .. " at level " .. nextLevel .. ")"
     end
     frame.slotText:SetText(text)
 end
 
 ------------------------------------------------------------------------------------------------------------
--- Profession rail
+-- Profession side tabs (spell book skill line tab look, on the right edge)
 ------------------------------------------------------------------------------------------------------------
+-- A CheckButton dressed like SpellBookSkillLineTabTemplate; secure when the tab casts a profession spell.
+local function sideTab(name, secure)
+    local b = CreateFrame("CheckButton", name, frame, secure and "SecureActionButtonTemplate" or nil)
+    b:SetWidth(32)
+    b:SetHeight(32)
+    local bg = b:CreateTexture(nil, "BACKGROUND")
+    bg:SetTexture("Interface\\SpellBook\\SpellBook-SkillLineTab")
+    bg:SetWidth(64)
+    bg:SetHeight(64)
+    bg:SetPoint("TOPLEFT", -3, 11)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetAllPoints()
+    b:SetNormalTexture(b.icon)
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
+    hl:SetBlendMode("ADD")
+    hl:SetAllPoints()
+    local checked = b:CreateTexture(nil, "OVERLAY")
+    checked:SetTexture("Interface\\Buttons\\CheckButtonHilight")
+    checked:SetBlendMode("ADD")
+    checked:SetAllPoints()
+    b:SetCheckedTexture(checked)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return b
+end
+
 local function railButton(i)
     local b = railButtons[i]
     if b then return b end
-    b = W.Button(rail, "", 50, 40, "SecureActionButtonTemplate")
-    b.label:ClearAllPoints()
-    b.label:SetPoint("TOP", 0, -6)
-    b.label:SetFontObject("GameFontNormal")
-    b.skillText = W.Text(b, "GameFontHighlightSmall", C.muted, "CENTER")
-    b.skillText:SetPoint("BOTTOM", 0, 5)
+    b = sideTab("ArtisanCraftSkillTab" .. i, true)
     b:RegisterForClicks("AnyUp")
     b:HookScript("OnClick", function(self)
         AC.pendingSkill = self.skill
-        if not self:GetAttribute("type") then AC.ShowInfo(self.skill) end
+        self:SetChecked(self.skill == AC.currentSkill)
+        if not self:GetAttribute("type") then
+            AC.SetView("profession")
+            AC.ShowInfo(self.skill)
+        end
     end)
-    b:HookScript("OnEnter", function(self)
+    b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(Data.SkillName(self.skill), 1, 1, 1)
         local s = AC.learned[self.skill]
-        if s then GameTooltip:AddLine(s.rank .. " / " .. s.max, C.muted[1], C.muted[2], C.muted[3]) end
+        if s then GameTooltip:AddLine(L.RankName(s.max) .. "  " .. s.rank .. " / " .. s.max, 1, 0.82, 0) end
         if not self:GetAttribute("type") then
-            GameTooltip:AddLine("Gathering profession: no crafting window", C.faint[1], C.faint[2], C.faint[3])
+            GameTooltip:AddLine("Gathering profession: no crafting window", 0.5, 0.5, 0.5)
         end
         GameTooltip:Show()
     end)
     railButtons[i] = b
     return b
-end
-
-local function railLabel(i)
-    rail.labels = rail.labels or {}
-    local t = rail.labels[i]
-    if not t then
-        t = W.Text(rail, "GameFontDisableSmall", C.faint, "CENTER")
-        rail.labels[i] = t
-    end
-    return t
 end
 
 -- Learned professions from the skill lines: AC.learned[skill] = {rank, max, index}.
@@ -154,7 +125,7 @@ function AC.ReadSkillLines()
     AC.learned = AC.learned and AC.wipe(AC.learned) or {}
     local i = 1
     while i <= GetNumSkillLines() do
-        local name, isHeader, isExpanded = GetSkillLineInfo(i)
+        local _, isHeader, isExpanded = GetSkillLineInfo(i)
         if isHeader and not isExpanded then ExpandSkillHeader(i) end
         i = i + 1
     end
@@ -177,42 +148,30 @@ function AC.UpdateRail()
     end
     table.sort(prim)
     table.sort(sec)
-    for _, t in ipairs(rail.labels or {}) do t:Hide() end
     for _, b in ipairs(railButtons) do b:Hide() end
-    local y, n, li = -10, 0, 0
-    for gi, list in ipairs({ prim, sec }) do
-        if #list > 0 then
-            li = li + 1
-            local lab = railLabel(li)
-            lab:SetText(gi == 1 and "PRIMARY" or "SECONDARY")
-            lab:ClearAllPoints()
-            lab:SetPoint("TOP", rail, "TOP", 0, y)
-            lab:Show()
-            y = y - 14
-            for _, skill in ipairs(list) do
-                n = n + 1
-                local b = railButton(n)
-                b.skill = skill
-                b:ClearAllPoints()
-                b:SetPoint("TOP", rail, "TOP", 0, y)
-                b:SetLabel(AC.ABBR[skill] or Data.SkillName(skill):sub(1, 2))
-                b.skillText:SetText(AC.learned[skill].rank)
-                local cast = Data.SkillCastSpell(skill)
-                local spellName = cast > 0 and GetSpellInfo(cast)
-                if spellName then
-                    b:SetAttribute("type", "spell")
-                    b:SetAttribute("spell", spellName)
-                else
-                    b:SetAttribute("type", nil)
-                    b:SetAttribute("spell", nil)
-                end
-                local on = skill == AC.currentSkill
-                b:SetColors(on and C.tabOn or C.card, on and C.gold or C.line, C.textHi)
-                b:Show()
-                y = y - 44
+    local y, n = -50, 0
+    for _, group in ipairs({ prim, sec }) do
+        for _, skill in ipairs(group) do
+            n = n + 1
+            local b = railButton(n)
+            b.skill = skill
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, y)
+            b.icon:SetTexture(AC.ICON[skill] or AC.ICON_UNKNOWN)
+            local cast = Data.SkillCastSpell(skill)
+            local spellName = cast > 0 and GetSpellInfo(cast)
+            if spellName then
+                b:SetAttribute("type", "spell")
+                b:SetAttribute("spell", spellName)
+            else
+                b:SetAttribute("type", nil)
+                b:SetAttribute("spell", nil)
             end
-            y = y - 4
+            b:SetChecked(skill == AC.currentSkill and settings().view ~= "slot")
+            b:Show()
+            y = y - TAB_STEP
         end
+        if #group > 0 then y = y - 10 end
     end
     local missing = {}
     for skill in pairs(Data.Skills()) do
@@ -220,117 +179,81 @@ function AC.UpdateRail()
     end
     table.sort(missing)
     AC.unlearned = missing
-    rail.more:SetLabel("+" .. #missing)
-    if #missing > 0 then rail.more:Show() else rail.more:Hide() end
+    local more = frame.moreTab
+    more:ClearAllPoints()
+    more:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, y)
+    shown(more, #missing > 0)
     AC.UpdateSlots()
 end
 
-local function buildRail(body)
-    rail = W.Panel(body, C.rail)
-    rail:SetPoint("TOPLEFT")
-    rail:SetPoint("BOTTOMLEFT")
-    rail:SetWidth(RAIL_W)
-    local sep = W.VLine(rail)
-    sep:SetPoint("TOPRIGHT")
-    sep:SetPoint("BOTTOMRIGHT")
-
-    local more = W.Button(rail, "+0", 50, 40)
-    more:SetPoint("BOTTOM", 0, 10)
-    more:SetColors({ 0, 0, 0, 0 }, C.border, C.muted)
-    more.label:ClearAllPoints()
-    more.label:SetPoint("TOP", 0, -6)
-    more.label:SetFontObject("GameFontNormal")
-    local sub = W.Text(more, "GameFontDisableSmall", C.muted, "CENTER")
-    sub:SetPoint("BOTTOM", 0, 5)
-    sub:SetText("not learned")
-    more:SetScript("OnClick", function() AC.ToggleUnlearned() end)
-    rail.more = more
-
-    -- popup listing professions that are not learned
-    local pop = W.Panel(body, C.card, C.border)
-    pop:SetFrameLevel(body:GetFrameLevel() + 20)
-    pop:SetPoint("BOTTOMLEFT", more, "BOTTOMRIGHT", 8, 0)
-    pop:SetWidth(220)
-    pop:Hide()
-    pop.title = W.Text(pop, "GameFontNormalSmall", C.gold)
-    pop.title:SetPoint("TOPLEFT", 10, -8)
-    pop.title:SetText("NOT LEARNED")
-    pop.body = W.Text(pop, "GameFontHighlightSmall", C.text)
-    pop.body:SetPoint("TOPLEFT", 10, -24)
-    pop.body:SetWidth(200)
-    pop.body:SetJustifyV("TOP")
-    rail.pop = pop
-end
-
+-- Tooltip of the "not learned" tab.
 function AC.ToggleUnlearned()
-    local pop = rail.pop
-    if pop:IsShown() then pop:Hide(); return end
-    local lines = {}
+    local more = frame.moreTab
+    if GameTooltip:IsOwned(more) then GameTooltip:Hide() return end
+    GameTooltip:SetOwner(more, "ANCHOR_RIGHT")
+    GameTooltip:SetText(#(AC.unlearned or {}) .. " professions not learned", 1, 1, 1)
     for _, skill in ipairs(AC.unlearned or {}) do
         local n = #Data.RecipesForSkill(skill)
-        lines[#lines + 1] = Data.SkillName(skill) .. AC.ColorText(C.faint, n > 0 and ("  " .. n .. " recipes") or "")
+        GameTooltip:AddDoubleLine(Data.SkillName(skill), n > 0 and (n .. " recipes") or "", 1, 0.82, 0, 0.5, 0.5, 0.5)
     end
-    local level = UnitLevel("player") or 1
-    local slots = L.SlotInfo(level)
+    local slots = L.SlotInfo(UnitLevel("player") or 1)
     local used = 0
     for skill in pairs(AC.learned) do if Data.IsPrimary(skill) then used = used + 1 end end
-    lines[#lines + 1] = " "
-    lines[#lines + 1] = AC.ColorText(C.muted, used < slots and "You have a free primary slot: visit a trainer."
-        or "All primary slots are in use.")
-    pop.body:SetText(table.concat(lines, "\n"))
-    pop:SetHeight(pop.body:GetStringHeight() + 34)
-    pop:Show()
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(used < slots and "You have a free primary slot: visit a trainer."
+        or "All primary slots are in use.", 0.8, 0.8, 0.8, true)
+    GameTooltip:Show()
+end
+
+local function buildMoreTab()
+    local more = sideTab("ArtisanCraftSkillTabMore", false)
+    more.icon:SetTexture(AC.ICON_UNKNOWN)
+    more:SetScript("OnEnter", function() AC.ToggleUnlearned() end)
+    more:SetScript("OnClick", function(self) self:SetChecked(false) end)
+    frame.moreTab = more
 end
 
 ------------------------------------------------------------------------------------------------------------
--- Header
+-- Header band: rank bar, next gate, salvage
 ------------------------------------------------------------------------------------------------------------
-local function buildHeader(content)
-    header = CreateFrame("Frame", nil, content)
-    header:SetPoint("TOPLEFT")
-    header:SetPoint("TOPRIGHT")
-    header:SetHeight(HEADER_H)
-    local sep = W.HLine(header)
-    sep:SetPoint("BOTTOMLEFT")
-    sep:SetPoint("BOTTOMRIGHT")
+local function buildHeader(parent)
+    header = CreateFrame("Frame", nil, parent)
+    header:SetPoint("TOPLEFT", 66, -22)
+    header:SetPoint("TOPRIGHT", -12, -22)
+    header:SetHeight(26)
 
-    header.name = W.Text(header, "GameFontNormalHuge", C.textHi)
-    header.name:SetPoint("TOPLEFT", 18, -10)
-    header.rank = W.Text(header, "GameFontHighlight", C.muted)
-    header.rank:SetPoint("BOTTOMLEFT", header.name, "BOTTOMRIGHT", 10, 1)
+    header.rank = W.Text(header, "GameFontNormalSmall")
+    header.rank:SetPoint("LEFT", 0, 0)
+    header.rank:SetWidth(88)
 
-    local barBg = W.Panel(header, C.inset, C.line)
-    barBg:SetPoint("TOPLEFT", header.name, "BOTTOMLEFT", 0, -8)
-    barBg:SetWidth(300)
-    barBg:SetHeight(12)
-    header.fill = W.Fill(barBg, C.bar, "ARTWORK")
-    header.fill:SetPoint("TOPLEFT", 1, -1)
-    header.fill:SetPoint("BOTTOMLEFT", 1, 1)
-    header.fill:SetWidth(1)
-    header.barBg = barBg
-    header.skill = W.Text(header, "GameFontHighlightSmall", C.text)
-    header.skill:SetPoint("LEFT", barBg, "RIGHT", 10, 0)
-    header.gate = W.Text(header, "GameFontHighlightSmall", C.muted)
-    header.gate:SetPoint("LEFT", header.skill, "RIGHT", 12, 0)
+    -- the trade skill rank bar (TradeSkillRankFrame)
+    local sb = CreateFrame("StatusBar", nil, header)
+    sb:SetWidth(230)
+    sb:SetHeight(14)
+    sb:SetPoint("LEFT", header.rank, "RIGHT", 6, 0)
+    sb:SetStatusBarTexture("Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar")
+    sb:SetStatusBarColor(0.25, 0.25, 0.75)
+    sb:SetMinMaxValues(0, 1)
+    sb:SetValue(0)
+    local bg = sb:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetTexture(1, 1, 1, 0.2)
+    local border = sb:CreateTexture(nil, "OVERLAY")
+    border:SetTexture("Interface\\PaperDollInfoFrame\\UI-Character-Skills-BarBorder")
+    border:SetWidth(239)
+    border:SetHeight(27)
+    border:SetPoint("LEFT", -5, 0)
+    header.skill = W.Text(sb, "GameFontHighlightSmall", "CENTER")
+    header.skill:SetPoint("CENTER", 0, 1)
+    header.bar = sb
 
-    header.kits = W.Button(header, "Upgrade kits", 100, 30)
-    header.kits:SetPoint("RIGHT", -18, 0)
-    header.kits.tooltip = "Show only upgrade-kit recipes"
-    header.kits:SetScript("OnClick", function()
-        AC.kitsOnly = not AC.kitsOnly
-        AC.RefreshList()
-        AC.UpdateHeader()
-    end)
-    header.salvage = W.Button(header, "Salvage", 120, 30, "SecureActionButtonTemplate")
-    header.salvage:SetPoint("RIGHT", header.kits, "LEFT", -8, 0)
+    header.gate = W.Text(header, "GameFontHighlightSmall")
+    header.gate:SetPoint("LEFT", sb, "RIGHT", 14, 0)
+
+    header.salvage = W.Button(header, "Salvage", 130, 22, "SecureActionButtonTemplate")
+    header.salvage:SetPoint("RIGHT", 0, 0)
     header.salvage:RegisterForClicks("AnyUp")
     header.salvage.tooltip = "Salvage an item from your bags into crafting materials"
-end
-
-local function setBar(rank, maxRank)
-    local w = header.barBg:GetWidth() - 2
-    local pct = (maxRank and maxRank > 0) and math.min(1, rank / maxRank) or 0
-    header.fill:SetWidth(math.max(1, w * pct))
 end
 
 function AC.UpdateHeader()
@@ -343,17 +266,17 @@ function AC.UpdateHeader()
         name, rank, maxRank = Data.SkillName(skill), AC.learned[skill].rank, AC.learned[skill].max
     end
     if not name then
-        header.name:SetText("Professions")
-        header.rank:SetText("Pick a profession on the left")
+        header.rank:SetText("")
         header.skill:SetText("")
-        header.gate:SetText("")
-        setBar(0, 1)
+        header.gate:SetText("Pick a profession tab on the right.")
+        header.bar:SetMinMaxValues(0, 1)
+        header.bar:SetValue(0)
     else
-        header.name:SetText(name)
         header.rank:SetText(L.RankName(maxRank or 0))
         header.skill:SetText((rank or 0) .. " / " .. (maxRank or 0))
-        header.gate:SetText("Next gate: " .. L.NextGate(rank, maxRank, UnitLevel("player")))
-        setBar(rank or 0, maxRank or 1)
+        header.gate:SetText("Next gate: " .. AC.ColorText(COL.white, L.NextGate(rank, maxRank, UnitLevel("player"))))
+        header.bar:SetMinMaxValues(0, math.max(1, maxRank or 1))
+        header.bar:SetValue(rank or 0)
     end
     -- salvage (secure; attributes only out of combat)
     if not InCombatLockdown() then
@@ -363,7 +286,7 @@ function AC.UpdateHeader()
         if known then
             header.salvage:SetAttribute("type", "spell")
             header.salvage:SetAttribute("spell", sname)
-            header.salvage:SetLabel(sname)
+            header.salvage:SetText(sname)
             header.salvage:Show()
         else
             header.salvage:SetAttribute("type", nil)
@@ -374,79 +297,77 @@ function AC.UpdateHeader()
     for _, r in ipairs(skill and Data.RecipesForSkill(skill) or {}) do
         if Data.IsUpgradeKit(r) then hasKits = true; break end
     end
-    if hasKits then header.kits:Show() else header.kits:Hide(); AC.kitsOnly = false end
-    if AC.kitsOnly then header.kits:SetColors(C.tabOn, C.gold, C.textWhite)
-    else header.kits:SetColors(C.button, C.border, C.text) end
+    if not hasKits then AC.kitsOnly = false end
+    shown(toolbar.kits, hasKits)
+    toolbar.kits:SetChecked(AC.kitsOnly)
+    AC.UpdatePortrait()
 end
 
 ------------------------------------------------------------------------------------------------------------
--- Toolbar
+-- Toolbar (second row of the band): search, Group by drop-down, filters
 ------------------------------------------------------------------------------------------------------------
-local function buildToolbar(content)
-    toolbar = CreateFrame("Frame", nil, content)
-    toolbar:SetPoint("TOPLEFT", header, "BOTTOMLEFT")
-    toolbar:SetPoint("TOPRIGHT", header, "BOTTOMRIGHT")
-    toolbar:SetHeight(TOOLBAR_H)
-    local sep = W.HLine(toolbar)
-    sep:SetPoint("BOTTOMLEFT")
-    sep:SetPoint("BOTTOMRIGHT")
+local function groupLabel(key)
+    for _, o in ipairs(GROUPS) do if o[1] == key then return o[2] end end
+    return GROUPS[1][2]
+end
 
-    local box = CreateFrame("EditBox", "ArtisanCraftSearch", toolbar)
-    W.Backdrop(box, C.field, C.line)
-    box:SetPoint("LEFT", 18, 0)
-    box:SetWidth(210)
-    box:SetHeight(26)
-    box:SetAutoFocus(false)
-    box:SetFontObject("ChatFontNormal")
-    box:SetTextInsets(8, 8, 0, 0)
-    box:SetTextColor(C.text[1], C.text[2], C.text[3])
-    local ph = W.Text(box, "GameFontDisableSmall", C.faint)
-    ph:SetPoint("LEFT", 9, 0)
-    ph:SetText("Search recipes or reagents")
-    box:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    box:SetScript("OnTextChanged", function(self)
-        local t = self:GetText()
-        if t == "" then ph:Show() else ph:Hide() end
-        AC.search = t
-        AC.RefreshList()
-    end)
-    toolbar.search = box
-
-    local gl = W.Text(toolbar, "GameFontHighlightSmall", C.muted)
-    gl:SetPoint("LEFT", box, "RIGHT", 16, 0)
-    gl:SetText("Group by")
-    toolbar.group = {}
-    local prev
-    for _, o in ipairs({ { "source", "Source", 62 }, { "category", "Category", 70 }, { "slot", "Item slot", 70 } }) do
-        local b = W.Tab(toolbar, o[2], o[3], 24)
-        if prev then b:SetPoint("LEFT", prev, "RIGHT", -1, 0) else b:SetPoint("LEFT", gl, "RIGHT", 6, 0) end
-        b:SetScript("OnClick", function()
-            settings().groupBy = o[1]
+local function initGroupMenu()
+    for _, o in ipairs(GROUPS) do
+        local info = UIDropDownMenu_CreateInfo()
+        info.text = o[2]
+        info.value = o[1]
+        info.checked = settings().groupBy == o[1]
+        info.func = function(self)
+            settings().groupBy = self.value
             AC.UpdateToolbar()
             AC.RefreshList()
-        end)
-        b.key = o[1]
-        toolbar.group[#toolbar.group + 1] = b
-        prev = b
+        end
+        UIDropDownMenu_AddButton(info)
     end
+end
+
+local function buildToolbar(parent)
+    toolbar = CreateFrame("Frame", nil, parent)
+    toolbar:SetPoint("TOPLEFT", 70, -52)
+    toolbar:SetPoint("TOPRIGHT", -12, -52)
+    toolbar:SetHeight(26)
+
+    toolbar.search = W.SearchBox(toolbar, "ArtisanCraftSearch", 170, "Search recipes or reagents", function(text)
+        AC.search = text
+        AC.RefreshList()
+    end)
+    toolbar.search:SetPoint("LEFT", 6, 0)
+
+    local gl = W.Text(toolbar, "GameFontNormalSmall")
+    gl:SetPoint("LEFT", toolbar.search, "RIGHT", 14, 0)
+    gl:SetText("Group by:")
+    local dd = CreateFrame("Frame", "ArtisanCraftGroupDropDown", toolbar, "UIDropDownMenuTemplate")
+    dd:SetPoint("LEFT", gl, "RIGHT", -12, -2)
+    UIDropDownMenu_SetWidth(dd, 80)
+    UIDropDownMenu_Initialize(dd, initGroupMenu)
+    toolbar.group = dd
+
     toolbar.have = W.Check(toolbar, "Have materials first", function(on)
         settings().haveFirst = on
         AC.RefreshList()
     end)
-    toolbar.have:SetPoint("LEFT", prev, "RIGHT", 14, 0)
+    toolbar.have:SetPoint("LEFT", dd, "RIGHT", -6, 2)
     toolbar.skillUp = W.Check(toolbar, "Gives skill only", function(on)
         settings().skillOnly = on
         AC.RefreshList()
     end)
-    toolbar.skillUp:SetPoint("LEFT", toolbar.have.text, "RIGHT", 12, -1)
+    toolbar.skillUp:SetPoint("LEFT", toolbar.have.text, "RIGHT", 10, -1)
+    toolbar.kits = W.Check(toolbar, "Upgrade kits only", function(on)
+        AC.kitsOnly = on
+        AC.RefreshList()
+    end)
+    toolbar.kits.tooltip = "Show only upgrade-kit recipes"
+    toolbar.kits:SetPoint("LEFT", toolbar.skillUp.text, "RIGHT", 10, -1)
 end
 
 function AC.UpdateToolbar()
-    for _, b in ipairs(toolbar.group) do
-        b:SetSelected(b.key == settings().groupBy)
-        if b.selected then b:SetColors(C.border, C.border, C.textWhite) else b:SetColors(C.card, C.border, C.soft) end
-    end
+    UIDropDownMenu_SetSelectedValue(toolbar.group, settings().groupBy)
+    UIDropDownMenu_SetText(toolbar.group, groupLabel(settings().groupBy))
     toolbar.have:SetChecked(settings().haveFirst)
     toolbar.skillUp:SetChecked(settings().skillOnly)
 end
@@ -454,11 +375,14 @@ end
 ------------------------------------------------------------------------------------------------------------
 -- Recipe list
 ------------------------------------------------------------------------------------------------------------
-local list
-
 local function rowOnClick(self)
     local e = self.entry
-    if not e or e.header then return end
+    if not e then return end
+    if e.header then
+        AC.collapsed[e.label] = not AC.collapsed[e.label] or nil
+        AC.RefreshList()
+        return
+    end
     if IsModifiedClick("CHATLINK") then
         local link = GetTradeSkillRecipeLink(e.index)
         if link then ChatEdit_InsertLink(link) end
@@ -470,38 +394,37 @@ end
 local function makeRow(i)
     local b = CreateFrame("Button", nil, list)
     b:SetHeight(ROW_H)
-    b:SetPoint("TOPLEFT", 0, -4 - (i - 1) * ROW_H)
-    b:SetPoint("RIGHT", list, "RIGHT", -22, 0)
-    b.bg = W.Fill(b, C.rowSel, "BACKGROUND")
-    b.bg:SetAllPoints()
-    b.bg:Hide()
-    b.mark = W.Fill(b, C.gold, "ARTWORK")
-    b.mark:SetPoint("TOPLEFT")
-    b.mark:SetPoint("BOTTOMLEFT")
-    b.mark:SetWidth(3)
-    b.mark:Hide()
-    local hl = W.Fill(b, C.rowHover, "HIGHLIGHT")
+    b:SetPoint("TOPLEFT", list, "TOPLEFT", 8, -6 - (i - 1) * ROW_H)
+    b:SetPoint("RIGHT", list.scroll, "RIGHT", 0, 0)
+    -- selection: the trade skill list's highlight bar tinted with the difficulty color
+    b.sel = b:CreateTexture(nil, "BACKGROUND")
+    b.sel:SetTexture("Interface\\Buttons\\UI-Listbox-Highlight2")
+    b.sel:SetAllPoints()
+    b.sel:Hide()
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+    hl:SetBlendMode("ADD")
     hl:SetAllPoints()
-    hl:SetAlpha(0.8)
-    b.icon = W.Icon(b, 24)
-    b.icon:EnableMouse(false)
-    b.icon:SetPoint("LEFT", 14, 0)
-    b.name = W.Text(b, "GameFontHighlightSmall")
-    b.name:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 8, 1)
-    b.name:SetPoint("RIGHT", -54, 0)
-    b.meta = W.Text(b, "GameFontDisableSmall", C.faint)
-    b.meta:SetPoint("BOTTOMLEFT", b.icon, "BOTTOMRIGHT", 8, -1)
-    b.meta:SetPoint("RIGHT", -54, 0)
-    b.count = W.Text(b, "GameFontHighlightSmall", C.text, "RIGHT")
-    b.count:SetPoint("RIGHT", -8, 0)
-    -- header look
-    b.hLabel = W.Text(b, "GameFontNormalSmall", C.gold)
-    b.hLabel:SetPoint("BOTTOMLEFT", 14, 6)
-    b.hLine = W.HLine(b)
-    b.hLine:SetPoint("LEFT", b.hLabel, "RIGHT", 8, 0)
-    b.hLine:SetPoint("RIGHT", -40, 0)
-    b.hCount = W.Text(b, "GameFontDisableSmall", C.faint, "RIGHT")
-    b.hCount:SetPoint("BOTTOMRIGHT", -10, 6)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetWidth(18)
+    b.icon:SetHeight(18)
+    b.icon:SetPoint("LEFT", 2, 0)
+    b.meta = W.Text(b, "GameFontDisableSmall", "RIGHT")
+    b.meta:SetWidth(100)
+    b.meta:SetPoint("RIGHT", -4, 0)
+    b.name = W.Text(b, "GameFontNormal")
+    b.name:SetHeight(ROW_H)
+    b.name:SetPoint("LEFT", b.icon, "RIGHT", 5, 0)
+    b.name:SetPoint("RIGHT", b.meta, "LEFT", -4, 0)
+    -- header look: plus / minus button and the group label (ClassTrainerSkillButtonTemplate)
+    b.expand = b:CreateTexture(nil, "ARTWORK")
+    b.expand:SetWidth(16)
+    b.expand:SetHeight(16)
+    b.expand:SetPoint("LEFT", 3, 0)
+    b.hLabel = W.Text(b, "GameFontNormal")
+    b.hLabel:SetPoint("LEFT", b.expand, "RIGHT", 4, 0)
+    b.hCount = W.Text(b, "GameFontDisableSmall", "RIGHT")
+    b.hCount:SetPoint("RIGHT", -4, 0)
     b:SetScript("OnClick", rowOnClick)
     b:SetScript("OnEnter", function(self)
         local e = self.entry
@@ -538,64 +461,62 @@ function AC.UpdateList()
         else
             b:Show()
             local isHeader = e.header and true or false
-            shown(b.icon, not isHeader)
-            for _, k in ipairs({ "name", "meta", "count" }) do shown(b[k], not isHeader) end
-            for _, k in ipairs({ "hLabel", "hLine", "hCount" }) do shown(b[k], isHeader) end
+            for _, k in ipairs({ "icon", "name", "meta" }) do shown(b[k], not isHeader) end
+            for _, k in ipairs({ "expand", "hLabel", "hCount" }) do shown(b[k], isHeader) end
             if isHeader then
-                b.hLabel:SetText(e.label:upper())
+                b.expand:SetTexture(AC.collapsed[e.label] and "Interface\\Buttons\\UI-PlusButton-Up"
+                    or "Interface\\Buttons\\UI-MinusButton-Up")
+                b.hLabel:SetText(e.label)
                 b.hCount:SetText(e.count)
-                b.bg:Hide()
-                b.mark:Hide()
-                b:EnableMouse(false)
+                b.sel:Hide()
             else
-                b:EnableMouse(true)
                 local d = AC.DIFF[e.difficulty] or AC.DIFF.trivial
-                b.name:SetText(e.name)
-                b.name:SetTextColor(d.color[1], d.color[2], d.color[3])
+                b.name:SetText(e.numAvailable > 0 and (e.name .. " [" .. e.numAvailable .. "]") or e.name)
+                W.SetColor(b.name, d.color)
                 b.meta:SetText(metaText(e))
-                local it = e.record and Data.Item(e.record.item)
-                b.icon:Set(e.icon, it and AC.QUALITY[it.quality])
-                if e.numAvailable > 0 then
-                    b.count:SetText("[" .. e.numAvailable .. "]")
-                    b.count:SetTextColor(C.text[1], C.text[2], C.text[3])
-                else
-                    b.count:SetText("missing")
-                    b.count:SetTextColor(C.missing[1], C.missing[2], C.missing[3])
-                end
+                b.icon:SetTexture(e.icon or AC.ICON_UNKNOWN)
                 local sel = AC.selected and AC.selected.index == e.index
-                shown(b.bg, sel)
-                shown(b.mark, sel)
+                b.sel:SetVertexColor(d.color[1], d.color[2], d.color[3])
+                shown(b.sel, sel)
             end
         end
     end
 end
 
-local function buildList(area)
-    list = CreateFrame("Frame", nil, area)
-    list:SetPoint("TOPLEFT")
-    list:SetPoint("BOTTOMLEFT")
+local function buildList(parent)
+    list = W.Inset(parent)
+    list:SetPoint("TOPLEFT", IN.left + 6, -IN.top - 6)
+    list:SetPoint("BOTTOMLEFT", IN.left + 6, IN.bottom + 6)
     list:SetWidth(LIST_W)
-    local sep = W.VLine(list)
-    sep:SetPoint("TOPRIGHT")
-    sep:SetPoint("BOTTOMRIGHT")
     local scroll = CreateFrame("ScrollFrame", "ArtisanCraftListScroll", list, "FauxScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", 0, -4)
-    scroll:SetPoint("BOTTOMRIGHT", -24, 4)
+    scroll:SetPoint("TOPLEFT", 0, -6)
+    scroll:SetPoint("BOTTOMRIGHT", -30, 6)
     scroll:SetScript("OnVerticalScroll", function(self, offset)
         FauxScrollFrame_OnVerticalScroll(self, offset, ROW_H, AC.UpdateList)
     end)
     list.scroll = scroll
-    local rows = math.floor((HEIGHT - TITLE_H - HEADER_H - TOOLBAR_H - 16) / ROW_H)
+    local rows = math.floor((HEIGHT - IN.top - IN.bottom - 24) / ROW_H)
     for i = 1, rows do makeRow(i) end
 end
 
+-- Collapsed groups keep their header (with the count) and drop their recipes.
 function AC.RefreshList()
     if not frame or not frame:IsShown() then return end
     local s = settings()
-    listData = L.BuildList(AC.entries, {
+    local full = L.BuildList(AC.entries, {
         groupBy = s.groupBy, search = AC.search, haveFirst = s.haveFirst, skillOnly = s.skillOnly,
         kitsOnly = AC.kitsOnly,
     })
+    listData = {}
+    local skip = false
+    for _, e in ipairs(full) do
+        if e.header then
+            skip = AC.collapsed[e.label]
+            listData[#listData + 1] = e
+        elseif not skip then
+            listData[#listData + 1] = e
+        end
+    end
     AC.UpdateList()
 end
 
@@ -604,25 +525,46 @@ end
 ------------------------------------------------------------------------------------------------------------
 local MAX_LINES, MAX_REAGENTS = 9, 8
 
-local function reagentCard(parent, j)
-    local b = CreateFrame("Button", nil, parent)
-    W.Backdrop(b, C.card, C.line)
-    b:SetHeight(42)
-    b.icon = W.Icon(b, 30)
-    b.icon:EnableMouse(false)
-    b.icon:SetPoint("LEFT", 6, 0)
-    b.name = W.Text(b, "GameFontHighlightSmall", C.text)
-    b.name:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 8, -2)
-    b.name:SetPoint("RIGHT", -50, 0)
-    b.from = W.Text(b, "GameFontDisableSmall", C.faint)
-    b.from:SetPoint("BOTTOMLEFT", b.icon, "BOTTOMRIGHT", 8, 2)
-    b.from:SetPoint("RIGHT", -50, 0)
-    b.have = W.Text(b, "GameFontHighlightSmall", C.good, "RIGHT")
-    b.have:SetPoint("RIGHT", -8, 0)
+-- Reagent button: LargeItemButtonTemplate (icon, count, quest item name frame) widened, with a hint line.
+local function reagentButton(parent, j)
+    local name = "ArtisanCraftReagent" .. j
+    local b = CreateFrame("Button", name, parent, "LargeItemButtonTemplate")
+    b.icon = _G[name .. "IconTexture"]
+    b.count = _G[name .. "Count"]
+    b.name = _G[name .. "Name"]
+    -- the 128 px name frame stretched in three slices so the box follows the button width
+    _G[name .. "NameFrame"]:Hide()
+    local file = "Interface\\QuestFrame\\UI-QuestItemNameFrame"
+    local left = b:CreateTexture(nil, "BACKGROUND")
+    left:SetTexture(file)
+    left:SetTexCoord(0, 0.1875, 0, 1)
+    left:SetWidth(24)
+    left:SetHeight(64)
+    left:SetPoint("LEFT", b.icon, "RIGHT", -10, 0)
+    local right = b:CreateTexture(nil, "BACKGROUND")
+    right:SetTexture(file)
+    right:SetTexCoord(0.8125, 1, 0, 1)
+    right:SetWidth(24)
+    right:SetHeight(64)
+    right:SetPoint("RIGHT", b, "RIGHT", 10, 0)
+    local mid = b:CreateTexture(nil, "BACKGROUND")
+    mid:SetTexture(file)
+    mid:SetTexCoord(0.1875, 0.8125, 0, 1)
+    mid:SetPoint("TOPLEFT", left, "TOPRIGHT")
+    mid:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
+    b.frameParts = { left, mid, right }
+    b.name:ClearAllPoints()
+    b.name:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 8, -4)
+    b.name:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+    b.name:SetHeight(14)
+    b.from = W.Text(b, "GameFontDisableSmall")
+    b.from:SetPoint("TOPLEFT", b.name, "BOTTOMLEFT", 0, -3)
+    b.from:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+    b.from:SetHeight(12)
     b.j = j
     b:SetScript("OnEnter", function(self)
         if AC.selected then
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT")
             GameTooltip:SetTradeSkillItem(AC.selected.index, self.j)
             GameTooltip:Show()
         end
@@ -637,13 +579,13 @@ local function reagentCard(parent, j)
     return b
 end
 
-local function buildDetail(area)
-    detail = CreateFrame("Frame", nil, area)
-    detail:SetPoint("TOPLEFT", LIST_W, 0)
-    detail:SetPoint("BOTTOMRIGHT")
+local function buildDetail(parent)
+    detail = CreateFrame("Frame", nil, parent)
+    detail:SetPoint("TOPLEFT", list, "TOPRIGHT", 12, -2)
+    detail:SetPoint("BOTTOMRIGHT", -IN.right - 8, IN.bottom + 6)
 
-    detail.icon = W.Icon(detail, 48)
-    detail.icon:SetPoint("TOPLEFT", 20, -16)
+    detail.icon = W.ItemButton(detail, "ArtisanCraftDetailIcon")
+    detail.icon:SetPoint("TOPLEFT", 2, -2)
     detail.icon:SetScript("OnEnter", function(self)
         if AC.selected then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -656,61 +598,104 @@ local function buildDetail(area)
         if AC.selected then HandleModifiedItemClick(GetTradeSkillItemLink(AC.selected.index)) end
     end)
 
-    detail.badge = W.Pill(detail)
-    detail.badge:SetPoint("TOPRIGHT", -20, -16)
-    detail.badge:EnableMouse(true)
-    detail.badge:SetScript("OnEnter", function(self)
+    detail.diff = W.Text(detail, "GameFontHighlightSmall", "RIGHT")
+    detail.diff:SetPoint("TOPRIGHT", 0, -4)
+    detail.name = W.Text(detail, "GameFontNormalLarge")
+    detail.name:SetPoint("TOPLEFT", detail.icon, "TOPRIGHT", 10, -1)
+    detail.name:SetPoint("RIGHT", detail.diff, "LEFT", -10, 0)
+    detail.name:SetHeight(16)
+    detail.tools = W.Text(detail, "GameFontHighlightSmall")
+    detail.tools:SetPoint("TOPLEFT", detail.name, "BOTTOMLEFT", 0, -3)
+    detail.tools:SetPoint("RIGHT", detail, "RIGHT", 0, 0)
+    -- source line (hover for the bosses and the recipe item)
+    local badge = CreateFrame("Button", nil, detail)
+    badge:SetHeight(14)
+    badge:SetPoint("TOPLEFT", detail.tools, "BOTTOMLEFT", 0, -3)
+    badge:SetPoint("RIGHT", detail, "RIGHT", 0, 0)
+    badge.text = W.Text(badge, "GameFontNormalSmall")
+    badge.text:SetPoint("LEFT")
+    badge:SetScript("OnEnter", function(self)
         local r = AC.selected and AC.selected.record
         if not r then return end
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText(Data.SourceBadge(r), C.gold[1], C.gold[2], C.gold[3])
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+        GameTooltip:SetText(Data.SourceBadge(r), 1, 0.82, 0)
         if r.srcB ~= "" then GameTooltip:AddLine(r.srcB, 1, 1, 1, true) end
         if r.recipeItem > 0 then
-            GameTooltip:AddLine("Recipe: " .. Data.ItemName(r.recipeItem), C.muted[1], C.muted[2], C.muted[3])
+            GameTooltip:AddLine("Recipe: " .. Data.ItemName(r.recipeItem), 0.8, 0.8, 0.8)
         end
         GameTooltip:Show()
     end)
-    detail.badge:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    detail.diff = W.Text(detail, "GameFontHighlightSmall", C.text, "RIGHT")
-    detail.diff:SetPoint("TOPRIGHT", detail.badge, "BOTTOMRIGHT", 0, -6)
+    badge:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    detail.badge = badge
 
-    detail.name = W.Text(detail, "GameFontNormalLarge", C.text)
-    detail.name:SetPoint("TOPLEFT", detail.icon, "TOPRIGHT", 14, 0)
-    detail.name:SetPoint("RIGHT", detail, "RIGHT", -180, 0)
     detail.lines = {}
     for i = 1, MAX_LINES do
-        local t = W.Text(detail, "GameFontHighlightSmall", C.text)
-        t:SetPoint("TOPLEFT", detail.name, "BOTTOMLEFT", 0, -4 - (i - 1) * 14)
-        t:SetPoint("RIGHT", detail, "RIGHT", -24, 0)
+        local t = W.Text(detail, "GameFontHighlightSmall")
+        t:SetPoint("TOPLEFT", 4, -58 - (i - 1) * 13)
+        t:SetPoint("RIGHT", detail, "RIGHT", -4, 0)
         detail.lines[i] = t
     end
 
-    detail.rTitle = W.Text(detail, "GameFontNormalSmall", C.gold)
-    detail.rTitle:SetText("REAGENTS")
+    detail.rTitle = W.Text(detail, "GameFontNormalSmall")
+    detail.rTitle:SetText("Reagents:")
     detail.reagents = {}
-    for j = 1, MAX_REAGENTS do detail.reagents[j] = reagentCard(detail, j) end
+    for j = 1, MAX_REAGENTS do detail.reagents[j] = reagentButton(detail, j) end
+end
 
-    -- bottom bar
-    local bottom = CreateFrame("Frame", nil, detail)
-    bottom:SetPoint("BOTTOMLEFT", 20, 14)
-    bottom:SetPoint("BOTTOMRIGHT", -20, 14)
-    bottom:SetHeight(34)
-    local sep = W.HLine(bottom)
-    sep:SetPoint("TOPLEFT", 0, 10)
-    sep:SetPoint("TOPRIGHT", 0, 10)
-    detail.tools = W.Text(bottom, "GameFontHighlightSmall", C.muted)
-    detail.tools:SetPoint("LEFT")
-    detail.tools:SetPoint("RIGHT", bottom, "RIGHT", -330, 0)
+-- Bottom button bar: Create All, the quantity stepper and Create (like TradeSkillFrame).
+local function buildBar(parent)
+    bar = CreateFrame("Frame", nil, parent)
+    bar:SetPoint("BOTTOMLEFT", 10, 8)
+    bar:SetPoint("BOTTOMRIGHT", -8, 8)
+    bar:SetHeight(22)
 
-    detail.create = W.Button(bottom, "Create", 84, 32)
-    detail.create:SetPoint("RIGHT")
-    detail.create:SetColors(C.create, C.createEdge, C.textWhite)
-    detail.create:SetScript("OnClick", function()
+    bar.create = W.Button(bar, CREATE or "Create", 80)
+    bar.create:SetPoint("RIGHT", 0, 0)
+    bar.create:SetScript("OnClick", function()
         if AC.selected then DoTradeSkill(AC.selected.index, AC.qty) end
     end)
-    detail.createAll = W.Button(bottom, "Create all", 84, 32)
-    detail.createAll:SetPoint("RIGHT", detail.create, "LEFT", -8, 0)
-    detail.createAll:SetScript("OnClick", function()
+    local inc = CreateFrame("Button", nil, bar)
+    inc:SetWidth(23)
+    inc:SetHeight(22)
+    inc:SetPoint("RIGHT", bar.create, "LEFT", -3, 0)
+    inc:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Up")
+    inc:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Down")
+    inc:SetDisabledTexture("Interface\\Buttons\\UI-SpellbookIcon-NextPage-Disabled")
+    inc:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight")
+    local qty = CreateFrame("EditBox", "ArtisanCraftQuantity", bar, "InputBoxTemplate")
+    qty:SetWidth(30)
+    qty:SetHeight(20)
+    qty:SetPoint("RIGHT", inc, "LEFT", -2, 0)
+    qty:SetAutoFocus(false)
+    qty:SetNumeric(true)
+    qty:SetMaxLetters(3)
+    qty:SetJustifyH("CENTER")
+    qty:SetScript("OnTextChanged", function(self)
+        local v = tonumber(self:GetText())
+        if v and v > 0 then AC.qty = v end
+    end)
+    qty:SetScript("OnEditFocusLost", function(self) self:SetText(AC.qty) end)
+    qty:SetScript("OnEnterPressed", qty.ClearFocus)
+    local dec = CreateFrame("Button", nil, bar)
+    dec:SetWidth(23)
+    dec:SetHeight(22)
+    dec:SetPoint("RIGHT", qty, "LEFT", -6, 0)
+    dec:SetNormalTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Up")
+    dec:SetPushedTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Down")
+    dec:SetDisabledTexture("Interface\\Buttons\\UI-SpellbookIcon-PrevPage-Disabled")
+    dec:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight")
+    inc:SetScript("OnClick", function()
+        AC.qty = math.min(999, AC.qty + (IsShiftKeyDown() and 10 or 1))
+        qty:SetText(AC.qty)
+    end)
+    dec:SetScript("OnClick", function()
+        AC.qty = math.max(1, AC.qty - (IsShiftKeyDown() and 10 or 1))
+        qty:SetText(AC.qty)
+    end)
+    inc.tooltip, dec.tooltip = "Shift: 10 more", "Shift: 10 less"
+    bar.createAll = W.Button(bar, CREATE_ALL or "Create All", 80)
+    bar.createAll:SetPoint("RIGHT", dec, "LEFT", -3, 0)
+    bar.createAll:SetScript("OnClick", function()
         local e = AC.selected
         if e and e.numAvailable > 0 then
             AC.qty = e.numAvailable
@@ -718,26 +703,10 @@ local function buildDetail(area)
             DoTradeSkill(e.index, e.numAvailable)
         end
     end)
-    local plus = W.Button(bottom, "+", 28, 32)
-    plus:SetPoint("RIGHT", detail.createAll, "LEFT", -10, 0)
-    local qtyBox = W.Panel(bottom, C.field, C.border)
-    qtyBox:SetWidth(40)
-    qtyBox:SetHeight(32)
-    qtyBox:SetPoint("RIGHT", plus, "LEFT", 1, 0)
-    detail.qty = W.Text(qtyBox, "GameFontHighlight", C.text, "CENTER")
-    detail.qty:SetPoint("CENTER")
-    local minus = W.Button(bottom, "-", 28, 32)
-    minus:SetPoint("RIGHT", qtyBox, "LEFT", 1, 0)
-    plus:SetScript("OnClick", function()
-        AC.qty = math.min(999, AC.qty + (IsShiftKeyDown() and 10 or 1))
-        detail.qty:SetText(AC.qty)
-    end)
-    minus:SetScript("OnClick", function()
-        AC.qty = math.max(1, AC.qty - (IsShiftKeyDown() and 10 or 1))
-        detail.qty:SetText(AC.qty)
-    end)
-    detail.qty:SetText(AC.qty)
-    detail.bottom = bottom
+    qty:SetText(AC.qty)
+    detail.qty = qty
+    detail.create = bar.create
+    detail.createAll = bar.createAll
 end
 
 -- Tooltip lines of the selected recipe (read from a hidden scanning tooltip).
@@ -768,6 +737,8 @@ function AC.UpdateDetail()
     local e = AC.selected
     if not e then
         detail:Hide()
+        bar.create:Disable()
+        bar.createAll:Disable()
         return
     end
     detail:Show()
@@ -776,13 +747,33 @@ function AC.UpdateDetail()
     local quality = link and select(3, GetItemInfo(link))
     local it = r and Data.Item(r.item)
     quality = quality or (it and it.quality) or 1
-    local qc = AC.QUALITY[quality] or C.text
-    detail.icon:Set(e.icon, qc)
+    local qc = AC.QualityColor(quality)
+    SetItemButtonTexture(detail.icon, e.icon)
+    local minMade, maxMade = 1, 1
+    if GetTradeSkillNumMade then minMade, maxMade = GetTradeSkillNumMade(e.index) end
+    if maxMade and maxMade > 1 then
+        detail.icon.count:SetText(minMade == maxMade and minMade or (minMade .. "-" .. maxMade))
+        detail.icon.count:Show()
+    else
+        detail.icon.count:Hide()
+    end
+    W.SetGlow(detail.icon, quality)
     detail.name:SetText(e.name)
-    detail.name:SetTextColor(qc[1], qc[2], qc[3])
+    W.SetColor(detail.name, qc)
+
+    -- tools and spell focus, missing ones in red (as the stock "Requires:" line)
+    local tools = { GetTradeSkillTools(e.index) }
+    local parts = {}
+    for i = 1, #tools, 2 do
+        local name, has = tools[i], tools[i + 1]
+        if name then parts[#parts + 1] = AC.ColorText(has and COL.white or COL.red, name) end
+    end
+    detail.tools:SetText(AC.ColorText(COL.gold, REQUIRES_LABEL or "Requires:") .. " " ..
+        (#parts > 0 and table.concat(parts, ", ") or AC.ColorText(COL.grey, "nothing")))
+    detail.badge.text:SetText(Data.SourceBadge(r))
 
     local lines = tooltipLines(e.index)
-    local shown = 0
+    local shownLines = 0
     for i = 1, MAX_LINES do
         local t = detail.lines[i]
         local l = lines[i]
@@ -790,61 +781,57 @@ function AC.UpdateDetail()
             t:SetText(l[1])
             t:SetTextColor(l[2], l[3], l[4])
             t:Show()
-            shown = i
+            shownLines = i
         else
             t:Hide()
         end
     end
 
-    detail.badge:Set(Data.SourceBadge(r), C.rowHover, C.gold, C.border)
     local d = AC.DIFF[e.difficulty] or AC.DIFF.trivial
     detail.diff:SetText(d.label)
-    detail.diff:SetTextColor(d.color[1], d.color[2], d.color[3])
+    W.SetColor(detail.diff, d.color)
 
-    -- reagents grid (2 columns)
-    local top = -16 - math.max(48, 18 + shown * 14) - 18
+    -- reagents (2 columns)
+    local top = -58 - shownLines * 13 - 10
     detail.rTitle:ClearAllPoints()
-    detail.rTitle:SetPoint("TOPLEFT", 20, top)
+    detail.rTitle:SetPoint("TOPLEFT", 2, top)
     local nr = GetTradeSkillNumReagents(e.index) or 0
     local dw = detail:GetWidth()
-    local colW = ((dw and dw > 100) and dw or (WIDTH - 4 - RAIL_W - LIST_W)) / 2 - 24
+    local colW = math.floor(((dw and dw > 100) and dw or (WIDTH - LIST_W - 60)) / 2) - 6
     for j = 1, MAX_REAGENTS do
-        local card = detail.reagents[j]
+        local b = detail.reagents[j]
         if j <= nr then
             local name, texture, need, have = GetTradeSkillReagentInfo(e.index, j)
             local rlink = GetTradeSkillReagentItemLink(e.index, j)
             local rid = AC.ItemFromLink(rlink)
             if not name and rid then name = Data.ItemName(rid) end
+            need, have = need or 0, have or 0
             local col, row = (j - 1) % 2, math.floor((j - 1) / 2)
-            card:ClearAllPoints()
-            card:SetWidth(colW)
-            card:SetPoint("TOPLEFT", detail, "TOPLEFT", 20 + col * (colW + 8), top - 16 - row * 48)
-            card.icon:Set(texture)
-            card.name:SetText(name or "?")
-            card.from:SetText(rid and Data.ReagentHint(rid) or "")
-            card.have:SetText((have or 0) .. " / " .. (need or 0))
-            local ok = (have or 0) >= (need or 0)
-            local c = ok and C.good or C.bad
-            card.have:SetTextColor(c[1], c[2], c[3])
-            card:Show()
+            b:ClearAllPoints()
+            b:SetWidth(colW)
+            b:SetPoint("TOPLEFT", detail, "TOPLEFT", 2 + col * (colW + 12), top - 16 - row * 46)
+            SetItemButtonTexture(b, texture)
+            b.name:SetText(name or "?")
+            b.from:SetText(rid and Data.ReagentHint(rid) or "")
+            b.count:SetText((have >= 100 and "*" or have) .. " /" .. need)
+            if have < need then
+                SetItemButtonTextureVertexColor(b, 0.5, 0.5, 0.5)
+                W.SetColor(b.name, COL.grey)
+                for _, p in ipairs(b.frameParts) do p:SetVertexColor(0.5, 0.5, 0.5) end
+            else
+                SetItemButtonTextureVertexColor(b, 1, 1, 1)
+                W.SetColor(b.name, COL.white)
+                for _, p in ipairs(b.frameParts) do p:SetVertexColor(1, 1, 1) end
+            end
+            b:Show()
         else
-            card:Hide()
+            b:Hide()
         end
     end
 
-    -- tools and spell focus
-    local tools = { GetTradeSkillTools(e.index) }
-    local parts = {}
-    for i = 1, #tools, 2 do
-        local name, has = tools[i], tools[i + 1]
-        if name then parts[#parts + 1] = AC.ColorText(has and C.muted or C.bad, name) end
-    end
-    detail.tools:SetText(#parts > 0 and ("Requires: " .. table.concat(parts, ", ")) or "Requires: nothing")
-
     detail.qty:SetText(AC.qty)
     local canMake = e.numAvailable > 0 and not (IsTradeSkillLinked and IsTradeSkillLinked())
-    detail.create:SetEnabledLook(canMake)
-    detail.createAll:SetEnabledLook(canMake)
+    if canMake then bar.create:Enable() bar.createAll:Enable() else bar.create:Disable() bar.createAll:Disable() end
 end
 
 function AC.Select(e)
@@ -857,21 +844,31 @@ function AC.Select(e)
 end
 
 ------------------------------------------------------------------------------------------------------------
--- Info panel (gathering professions, nothing open)
+-- Info panel (gathering professions, nothing open): replaces the list and the detail
 ------------------------------------------------------------------------------------------------------------
-local function buildInfo(area)
-    info = W.Panel(area, C.page)
-    info:SetAllPoints()
-    info:SetFrameLevel(area:GetFrameLevel() + 10)
-    info.title = W.Text(info, "GameFontNormalLarge", C.textHi)
-    info.title:SetPoint("TOPLEFT", 24, -24)
-    info.body = W.Text(info, "GameFontHighlight", C.muted)
+local function buildInfo(parent)
+    info = CreateFrame("Frame", nil, parent)
+    info:SetPoint("TOPLEFT", IN.left + 20, -IN.top - 20)
+    info:SetPoint("BOTTOMRIGHT", -IN.right - 20, IN.bottom + 20)
+    info.title = W.Text(info, "GameFontNormalLarge")
+    info.title:SetPoint("TOPLEFT", 0, 0)
+    info.body = W.Text(info, "GameFontHighlight")
     info.body:SetPoint("TOPLEFT", info.title, "BOTTOMLEFT", 0, -12)
-    info.body:SetWidth(520)
+    info.body:SetWidth(540)
     info.body:SetJustifyV("TOP")
-    info.planner = W.Button(info, "Open gear planner", 150, 30)
+    info.planner = W.Button(info, "Open gear planner", 150)
     info.planner:SetPoint("TOPLEFT", info.body, "BOTTOMLEFT", 0, -16)
     info.planner:SetScript("OnClick", function() AC.SetView("slot") end)
+    info:SetScript("OnShow", function()
+        list:Hide()
+        detail:Hide()
+        bar:Hide()
+    end)
+    info:SetScript("OnHide", function()
+        list:Show()
+        bar:Show()
+        AC.UpdateDetail()
+    end)
     info:Hide()
 end
 
@@ -886,8 +883,9 @@ function AC.ShowInfo(skill)
     AC.UpdateRail()
     if not skill then
         info.title:SetText("No profession window is open")
-        info.body:SetText("Click a profession on the left to open it. Gathering professions have no crafting " ..
-            "window; the gear planner shows what every profession can make for your item slots.")
+        info.body:SetText("Click a profession tab on the right to open it. Gathering professions have no crafting " ..
+            "window; the gear planner (\"By item slot\" below) shows what every profession can make for your " ..
+            "item slots.")
     else
         local s = AC.learned[skill]
         info.title:SetText(Data.SkillName(skill))
@@ -908,6 +906,18 @@ end
 ------------------------------------------------------------------------------------------------------------
 -- Frame
 ------------------------------------------------------------------------------------------------------------
+local function viewTab(i, text, view)
+    local t = CreateFrame("Button", "ArtisanCraftFrameTab" .. i, frame, "CharacterFrameTabButtonTemplate")
+    t:SetText(text)
+    t:SetScript("OnShow", function(self) PanelTemplates_TabResize(self, 0) end)
+    t:SetScript("OnClick", function()
+        PlaySound("igCharacterInfoTab")
+        AC.SetView(view)
+    end)
+    PanelTemplates_TabResize(t, 0)
+    return t
+end
+
 function AC.CreateWindow()
     if frame then return frame end
     frame = CreateFrame("Frame", "ArtisanCraftFrame", UIParent)
@@ -918,40 +928,45 @@ function AC.CreateWindow()
     frame:SetMovable(true)
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
-    W.Backdrop(frame, C.page, C.border, 2)
+    W.Skin(frame, function()
+        local p, _, rp, x, y = frame:GetPoint()
+        settings().pos = { p, rp, x, y }
+    end)
+    frame.closeButton:SetScript("OnClick", function() AC.Hide() end)
     local pos = settings().pos
     if pos then frame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4]) else frame:SetPoint("CENTER") end
     frame:SetScale(settings().scale or 1)
     frame:Hide()
     tinsert(UISpecialFrames, "ArtisanCraftFrame")
 
-    buildTitleBar(frame)
-    local body = CreateFrame("Frame", nil, frame)
-    body:SetPoint("TOPLEFT", 2, -2 - TITLE_H)
-    body:SetPoint("BOTTOMRIGHT", -2, 2)
-    frame.body = body
+    -- title bar right side: primary slots (profession view) or the planner's class line
+    frame.slotText = W.Text(frame, "GameFontNormalSmall", "RIGHT")
+    frame.slotText:SetPoint("TOPRIGHT", -36, -6)
+    frame.planTitle = W.Text(frame, "GameFontNormalSmall", "RIGHT")
+    frame.planTitle:SetPoint("TOPRIGHT", -36, -6)
 
-    local prof = CreateFrame("Frame", nil, body)
+    frame.tabProf = viewTab(1, "By profession", "profession")
+    frame.tabProf:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 12, 2)
+    frame.tabSlot = viewTab(2, "By item slot", "slot")
+    frame.tabSlot:SetPoint("LEFT", frame.tabProf, "RIGHT", -16, 0)
+    buildMoreTab()
+
+    local prof = CreateFrame("Frame", nil, frame)
     prof:SetAllPoints()
     frame.profView = prof
-    buildRail(prof)
-    local content = CreateFrame("Frame", nil, prof)
-    content:SetPoint("TOPLEFT", RAIL_W, 0)
-    content:SetPoint("BOTTOMRIGHT")
-    buildHeader(content)
-    buildToolbar(content)
-    local area = CreateFrame("Frame", nil, content)
-    area:SetPoint("TOPLEFT", toolbar, "BOTTOMLEFT")
-    area:SetPoint("BOTTOMRIGHT")
-    buildList(area)
-    buildDetail(area)
-    buildInfo(area)
+    buildHeader(prof)
+    buildToolbar(prof)
+    buildList(prof)
+    buildDetail(prof)
+    buildBar(prof)
+    buildInfo(prof)
 
-    frame.slotView = AC.CreatePlanner(body)
+    frame.slotView = AC.CreatePlanner(frame)
     frame.slotView:Hide()
 
+    frame:SetScript("OnShow", function() PlaySound("igCharacterInfoOpen") end)
     frame:SetScript("OnHide", function()
-        if rail.pop then rail.pop:Hide() end
+        PlaySound("igCharacterInfoClose")
         AC.openedByTrade = false
         if AC.tradeOpen then CloseTradeSkill() end
     end)
@@ -962,24 +977,25 @@ end
 function AC.SetView(view)
     settings().view = view
     local slot = view == "slot"
-    frame.tabProf:SetSelected(not slot)
-    frame.tabSlot:SetSelected(slot)
     if slot then
+        PanelTemplates_SelectTab(frame.tabSlot)
+        PanelTemplates_DeselectTab(frame.tabProf)
         frame.profView:Hide()
         frame.slotView:Show()
-        frame.slotLabel:Hide()
         frame.slotText:Hide()
-        for _, p in ipairs(frame.pips) do p:Hide() end
         frame.planTitle:Show()
         AC.RefreshPlanner()
     else
+        PanelTemplates_SelectTab(frame.tabProf)
+        PanelTemplates_DeselectTab(frame.tabSlot)
         frame.slotView:Hide()
         frame.profView:Show()
-        frame.slotLabel:Show()
         frame.slotText:Show()
         frame.planTitle:Hide()
         AC.UpdateSlots()
     end
+    for _, b in ipairs(railButtons) do b:SetChecked(not slot and b.skill == AC.currentSkill) end
+    AC.UpdatePortrait()
 end
 
 function AC.Show(view)

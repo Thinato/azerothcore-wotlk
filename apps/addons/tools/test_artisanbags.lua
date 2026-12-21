@@ -9,7 +9,7 @@ local addonDir = here .. "/../ArtisanBags/"
 -- Widget stub: unknown CamelCase methods are no-ops returning nil; names, shown state, scripts and events are
 -- tracked so the harness can log in, open the windows and fire events.
 local NUMERIC = { GetStringWidth = 50, GetWidth = 50, GetHeight = 50, GetEffectiveScale = 1, GetLeft = 100,
-    GetRight = 600, GetTop = 700, GetBottom = 100 }
+    GetRight = 600, GetTop = 700, GetBottom = 100, GetTextWidth = 50 }
 local eventFrames = {}
 local function Stub(name)
     local o = { _name = name, _shown = true, _scripts = {} }
@@ -30,10 +30,14 @@ local function Stub(name)
         IsShown = function(self) return self._shown end,
         SetScript = function(self, k, fn) self._scripts[k] = fn end,
         RegisterEvent = function(self, e) eventFrames[self] = true end,
-        CreateTexture = function() return Stub() end,
+        CreateTexture = function(_, name) return Stub(name) end,
         CreateFontString = function() return Stub() end,
         GetNormalTexture = function() return Stub() end,
         IsOwned = function() return false end,
+        SetText = function(self, t) self._text = t end,
+        GetText = function(self) return self._text end,
+        SetTexture = function(self, t) self._texture = t end,
+        SetVertexColor = function(self, r, g, b) self._color = { r, g, b } end,
         SetInventoryItem = function() return false end,
     }
     return setmetatable(o, {
@@ -52,9 +56,20 @@ local function FireEvent(event, ...)
     end
 end
 
-CreateFrame = function(_, name)
+-- Regions that FrameXML templates create as "$parent<Suffix>" globals.
+local TEMPLATE_CHILDREN = { "Text", "Left", "Middle", "Right", "LeftDisabled", "MiddleDisabled", "RightDisabled",
+    "HighlightTexture", "IconTexture", "Count", "NormalTexture", "Cooldown", "GoldButton", "SilverButton",
+    "CopperButton" }
+local templatesUsed = {}
+CreateFrame = function(_, name, _, template)
     local f = Stub(name)
     if name then _G[name] = f end
+    if template then
+        templatesUsed[template] = true
+        if name then
+            for _, suffix in ipairs(TEMPLATE_CHILDREN) do _G[name .. suffix] = Stub(name .. suffix) end
+        end
+    end
     return f
 end
 UIParent = Stub("UIParent")
@@ -63,11 +78,20 @@ BankFrame = Stub("BankFrame")
 MainMenuBarBackpackButton = Stub("MainMenuBarBackpackButton")
 StaticPopupDialogs = {}
 ITEM_QUALITY_COLORS = { [2] = { r = 0.1, g = 1, b = 0 }, [3] = { r = 0, g = 0.4, b = 1 } }
-for _, fn in ipairs({ "PlaySound", "StaticPopup_Hide", "StaticPopup_Show", "SetItemButtonTexture",
-    "SetItemButtonCount", "SetItemButtonDesaturated", "ContainerFrame_UpdateCooldown", "CloseBankFrame",
-    "PickupContainerItem", "ClearCursor", "HideUIPanel", "PutItemInBag", "PickupBagFromSlot", "PurchaseSlot" }) do
+for _, fn in ipairs({ "PlaySound", "StaticPopup_Hide", "StaticPopup_Show", "SetItemButtonCount",
+    "SetItemButtonDesaturated", "ContainerFrame_UpdateCooldown", "CloseBankFrame", "PickupContainerItem",
+    "ClearCursor", "HideUIPanel", "PutItemInBag", "PutItemInBackpack", "PickupBagFromSlot", "PurchaseSlot",
+    "SetItemButtonTextureVertexColor", "PanelTemplates_TabResize", "PanelTemplates_DeselectTab",
+    "SetPortraitTexture" }) do
     _G[fn] = function() end
 end
+local portrait, selectedTab, moneyShown, moneyColor
+SetPortraitToTexture = function(tex, path) portrait = { tex, path } end
+SetItemButtonTexture = function(b, t) b._itemTexture = t end
+PanelTemplates_SelectTab = function(tab) selectedTab = tab end
+MoneyFrame_SetType = function(f, t) f._moneyType = t end
+MoneyFrame_Update = function(name, money) moneyShown = { name, money } end
+SetMoneyFrameColor = function(_, color) moneyColor = color end
 for _, fn in ipairs({ "ToggleBackpack", "ToggleBag", "OpenBag", "CloseBag", "OpenBackpack", "CloseBackpack",
     "OpenAllBags", "CloseAllBags" }) do
     _G[fn] = function() error("stock " .. fn .. " should not be called for player bags") end
@@ -305,7 +329,6 @@ view = ns.BuildView(positions, "all", "", "hide", 1)
 dimmed = 0
 for _, v in ipairs(view) do if not v.dim then dimmed = dimmed + 1 end end
 check(dimmed == 6, "hovering bag 1 leaves only its 6 slots bright")
-check(ns.FormatMoney(124806):find("^12") ~= nil and ns.FormatMoney(5) == "5|cffc98a4f c|r", "money format")
 
 print("Sort: mixed bags with an herb bag and partial stacks")
 bags = {
@@ -404,6 +427,24 @@ local ok, err = pcall(function()
         for _, b in pairs(list) do if b._shown then shown = shown + 1 end end
     end
     check(shown == 20, "All shows all 20 slots (got " .. shown .. ")")
+    check(selectedTab == ArtisanBagsFrameTab1 and ArtisanBagsFrameTab1._text:find("^All") ~= nil,
+        "the All filter tab is selected and labelled with its count")
+    check(ArtisanBagsFrameTab1._text:find("4") and ArtisanBagsFrameTab2._text == "Materials"
+        and ArtisanBagsFrameTab2.count == 2, "selected tab shows its count, the others keep it for the tooltip")
+    check(portrait and portrait[1] == "ArtisanBagsFramePortrait" and portrait[2]:find("Button%-Backpack") ~= nil,
+        "bag window portrait is the backpack")
+    check(ArtisanBagsFrameBag1._itemTexture:find("Button%-Backpack") ~= nil
+        and ArtisanBagsFrameBag2._itemTexture:find("Slot%-Bag") ~= nil,
+        "footer shows the backpack and empty bag slot pictures")
+    check(ArtisanBagsFrameMoneyFrame ~= nil, "money frame created (SmallMoneyFrameTemplate)")
+    local bracers = ArtisanBagsContainer0Item3
+    check(bracers.abGlow._shown and bracers.abGlow._color[3] == 1, "blue item gets a blue quality glow")
+    check(not ArtisanBagsContainer0Item2.abGlow._shown, "white item has no glow")
+    check(not ArtisanBagsContainer0Item5.abGlow._shown, "empty slot has no glow")
+    ArtisanBagsFrameTab3._scripts.OnClick(ArtisanBagsFrameTab3)
+    check(ns.bagsWin.filter == "gear", "clicking the Gear tab sets the filter")
+    ns.bagsWin.filter = "all"
+    ns.bagsWin:Refresh()
     ToggleBackpack()
     check(not ns.bagsWin:IsShown(), "ToggleBackpack closes it")
     local was = OpenBackpack()
@@ -429,7 +470,14 @@ local ok, err = pcall(function()
     ns.bagsWin:Refresh()
     ns.bankWin:Show()
     ns.bankWin:Refresh()
+    check(ArtisanBagsBankFrameCostMoneyFrame._moneyType == "STATIC" and moneyShown[2] == 100000
+        and moneyColor == "white", "bank slot price in a static money frame")
     ns.bankWin:Hide()
+    for _, t in ipairs({ "UIPanelButtonTemplate", "InputBoxTemplate", "TabButtonTemplate", "ItemButtonTemplate",
+        "SmallMoneyFrameTemplate", "UIPanelCloseButton", "ContainerFrameItemButtonTemplate",
+        "BankItemButtonGenericTemplate" }) do
+        check(templatesUsed[t], "native template used: " .. t)
+    end
 end)
 check(ok, "window code ran without Lua errors" .. (ok and "" or (": " .. tostring(err))))
 

@@ -72,11 +72,26 @@ function methods:Click()
     if self.scripts.OnClick then self.scripts.OnClick(self, "LeftButton") end
 end
 
+function methods:GetName() return self.name end
+function methods:GetNormalTexture() return newMock("Texture") end
+function methods:GetCheckedTexture() return newMock("Texture") end
+
+-- Regions that FrameXML templates create as "$parent<Suffix>" globals.
+local TEMPLATE_CHILDREN = { "Text", "Left", "Middle", "Right", "LeftDisabled", "MiddleDisabled", "RightDisabled",
+    "HighlightTexture", "IconTexture", "Count", "Name", "NameFrame", "NormalTexture", "Stock", "Cooldown", "Button",
+    "ScrollBar", "GoldButton", "SilverButton", "CopperButton" }
+local templatesUsed = {}
 function CreateFrame(kind, name, parent, template)
     local f = newMock(kind, name)
     f.parent = parent
     f.template = template
     f.shown = true
+    if template then
+        for t in template:gmatch("[^,%s]+") do templatesUsed[t] = (templatesUsed[t] or 0) + 1 end
+        if name then
+            for _, suffix in ipairs(TEMPLATE_CHILDREN) do newMock("Region", name .. suffix) end
+        end
+    end
     return f
 end
 UIParent = newMock("Frame", "UIParent")
@@ -175,7 +190,11 @@ function GetTradeSkillReagentInfo(i, j)
     local r = trade[i].reagents[j]
     return r[1], "tex", r[3], r[2]
 end
-function GetTradeSkillReagentItemLink() return nil end
+local REAGENT_IDS = { ["Bronze Bar"] = 2841, ["Ragefire Ember"] = 100606 }
+function GetTradeSkillReagentItemLink(i, j)
+    local id = REAGENT_IDS[trade[i].reagents[j][1]]
+    return id and ("|Hitem:" .. id .. ":0|h[x]|h")
+end
 function GetTradeSkillTools() return "Anvil", 1, "Blacksmith Hammer", nil end
 function GetTradeSkillLine() return "Blacksmithing", 120, 150 end
 function IsTradeSkillLinked() return false end
@@ -199,6 +218,38 @@ function LoadAddOn(name)
         TradeSkillFrame_Show = function() blizzardShown = blizzardShown + 1 end
     end
 end
+-- FrameXML helpers used by the native widgets.
+local portraits = {}
+function SetPortraitToTexture(tex, path) portraits[#portraits + 1] = { tex, path } end
+function SetPortraitTexture(tex, unit) portraits[#portraits + 1] = { tex, unit } end
+function PlaySound() end
+local selectedTab
+function PanelTemplates_TabResize() end
+function PanelTemplates_SelectTab(tab) selectedTab = tab end
+function PanelTemplates_DeselectTab() end
+function WhoFrameColumn_SetWidth(f, w) f:SetWidth(w) end
+local dropdownText = {}
+function UIDropDownMenu_SetWidth() end
+function UIDropDownMenu_Initialize(f, init) f.initialize = init end
+function UIDropDownMenu_CreateInfo() return {} end
+local menuButtons = {}
+function UIDropDownMenu_AddButton(info) menuButtons[#menuButtons + 1] = info end
+function UIDropDownMenu_SetSelectedValue(f, v) f.selectedValue = v end
+function UIDropDownMenu_SetText(f, t) dropdownText[f] = t end
+function SetItemButtonTexture(b, t) b.itemTexture = t end
+function SetItemButtonCount(b, n) b.itemCount = n end
+function SetItemButtonTextureVertexColor() end
+ITEM_QUALITY_COLORS = { [0] = { r = 0.6, g = 0.6, b = 0.6 }, [1] = { r = 1, g = 1, b = 1 },
+    [2] = { r = 0.1, g = 1, b = 0 }, [3] = { r = 0, g = 0.4, b = 1 }, [4] = { r = 0.6, g = 0.2, b = 1 } }
+local SLOT_IDS = { HeadSlot = 1, NeckSlot = 2, ShoulderSlot = 3, BackSlot = 15, ChestSlot = 5, WristSlot = 9,
+    HandsSlot = 10, WaistSlot = 6, LegsSlot = 7, FeetSlot = 8, Finger0Slot = 11, Trinket0Slot = 13,
+    MainHandSlot = 16, SecondaryHandSlot = 17, RangedSlot = 18 }
+function GetInventorySlotInfo(name)
+    return assert(SLOT_IDS[name], "unknown slot " .. tostring(name)),
+        "Interface\\PaperDoll\\UI-PaperDoll-Slot-" .. name:gsub("Slot$", ""):gsub("0$", "")
+end
+function GetInventoryItemTexture(_, slot) return slot == 5 and "Interface\\Icons\\INV_Chest_Leather_01" or nil end
+function GetTradeSkillNumMade() return 1, 1 end
 function FauxScrollFrame_Update() end
 function FauxScrollFrame_GetOffset() return 0 end
 function FauxScrollFrame_OnVerticalScroll() end
@@ -371,7 +422,48 @@ check(slots == 2 and nextLevel == 20, "slot schedule")
 -- planner UI
 AC.SetView("slot")
 AC.RefreshPlanner()
+check(selectedTab == _G.ArtisanCraftFrameTab2, "By item slot selects the second bottom tab")
+check(portraits[#portraits][2] == "player", "planner shows the player portrait")
+check(_G.ArtisanCraftPlannerSlot1.itemTexture:find("Slot%-Head") ~= nil, "empty head slot shows its paper-doll picture")
+check(_G.ArtisanCraftPlannerSlot5.itemTexture == "Interface\\Icons\\INV_Chest_Leather_01",
+    "chest slot shows the equipped item icon")
+_G.ArtisanCraftPlannerSlot1:Click()
+check(_G.ArtisanCraftPlannerSlot1.selected.shown and not _G.ArtisanCraftPlannerSlot5.selected.shown,
+    "clicking the head slot selects it")
+_G.ArtisanCraftPlannerSlot5:Click()
 AC.SetView("profession")
+check(selectedTab == _G.ArtisanCraftFrameTab1, "By profession selects the first bottom tab")
+check(portraits[#portraits][2] == "Interface\\Icons\\Trade_BlackSmithing", "Blacksmithing portrait icon")
+check(_G.ArtisanCraftSkillTab1 and _G.ArtisanCraftSkillTab1.icon.text ~= nil, "profession side tab created")
+check(_G.ArtisanCraftSkillTab1:GetAttribute("spell") == "Blacksmithing", "side tab casts the profession")
+-- group by drop-down and collapsible headers
+check(dropdownText[_G.ArtisanCraftGroupDropDown] == "Source", "Group by drop-down shows Source")
+for k in pairs(menuButtons) do menuButtons[k] = nil end
+_G.ArtisanCraftGroupDropDown.initialize()
+check(#menuButtons == 3 and menuButtons[1].checked, "Group by menu lists 3 options, Source checked")
+menuButtons[2].func({ value = "category" })
+check(ArtisanCraftSettings.groupBy == "category" and dropdownText[_G.ArtisanCraftGroupDropDown] == "Category",
+    "picking Category regroups")
+ArtisanCraftSettings.groupBy = "source"
+AC.UpdateToolbar()
+AC.collapsed["Boss recipes"] = true
+AC.RefreshList()
+local function upvalue(fn, wanted)
+    for i = 1, 60 do
+        local name, value = debug.getupvalue(fn, i)
+        if not name then return nil end
+        if name == wanted then return value end
+    end
+end
+local rowsShown = #upvalue(AC.UpdateList, "listData")
+check(rowsShown == 5, "collapsed group keeps its header, hides its 2 recipes (" .. rowsShown .. " rows)")
+AC.collapsed["Boss recipes"] = nil
+AC.RefreshList()
+-- reagent buttons: count "have /need" like the stock window
+AC.Select(AC.entries[1])
+check(_G.ArtisanCraftReagent1Count.text == "9 /8" and _G.ArtisanCraftReagent1Name.text == "Bronze Bar",
+    "reagent button shows have /need and the name")
+check(_G.ArtisanCraftReagent2.from.text == "Ragefire Chasm bosses", "reagent hint under the name")
 
 ------------------------------------------------------------------------------------------------------------
 -- Close, fallback, slash
@@ -393,6 +485,12 @@ check(not AC.IsShown(), "fallback: our window stays closed")
 SlashCmdList.ARTISANCRAFT("blizzard")
 SlashCmdList.ARTISANCRAFT("scale 0.9")
 check(ArtisanCraftSettings.scale == 0.9, "scale setting")
+
+for _, t in ipairs({ "UIPanelButtonTemplate", "UICheckButtonTemplate", "InputBoxTemplate", "ItemButtonTemplate",
+    "LargeItemButtonTemplate", "CharacterFrameTabButtonTemplate", "UIDropDownMenuTemplate", "UIPanelCloseButton",
+    "WhoFrameColumnHeaderTemplate", "FauxScrollFrameTemplate", "SecureActionButtonTemplate" }) do
+    check(templatesUsed[t], "native template used: " .. t)
+end
 
 print(("%d checks, %d failures"):format(checks, failures))
 os.exit(failures == 0 and 0 or 1)

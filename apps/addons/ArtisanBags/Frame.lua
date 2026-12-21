@@ -1,32 +1,51 @@
--- ArtisanBags: the window. One factory builds both the bag window and the bank window.
--- Item buttons are Blizzard's own templates (ContainerFrameItemButtonTemplate, and
--- BankItemButtonGenericTemplate for bank slots), parented to one frame per bag whose ID is the bag ID,
--- so clicks, drags, splitting, use, selling and tooltips all run Blizzard code.
+-- ArtisanBags: the window. One factory builds both the bag window and the bank window, in the stock 3.3.5
+-- look: the trade skill frame art stretched to the grid (portrait, title bar, grey header band, dark inner
+-- panel, bottom bar), UIPanelButtons, an InputBoxTemplate search box, TabButtonTemplate filter tabs, a real
+-- money frame. Item buttons are Blizzard's own templates (ContainerFrameItemButtonTemplate, and
+-- BankItemButtonGenericTemplate for bank slots), parented to one frame per bag whose ID is the bag ID, so clicks,
+-- drags, splitting, use, selling and tooltips all run Blizzard code.
 
 local ns = ArtisanBags
-local C = ns.COLORS
 
-local SIZE, GAP, PAD = 37, 4, 14
+local SIZE, GAP = 37, 4
 local STEP = SIZE + GAP
-local MIN_INNER = 420
-local CHIP_H, CHIP_GAP = 22, 6
-local WHITE = "Interface\\Buttons\\WHITE8X8"
-local FLAT = { bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 }
-local PANEL = {
-    bgFile = WHITE,
-    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-    edgeSize = 14,
-    insets = { left = 3, right = 3, top = 3, bottom = 3 },
+local LEFT, RIGHT = 18, 20          -- grid margins inside the frame (inner panel inset + 8)
+local GRID_TOP = 92                 -- inner panel top (84) + 8
+local FOOTER_H = 37                 -- bag slot row inside the inner panel
+local BOTTOM = 31 + 8               -- bottom bar (31) + margin
+local TABS_LEFT = 62                -- filter tabs start right of the portrait ring
+
+-- Frame skin ------------------------------------------------------------------------------------------------
+-- The trade skill window art cut into nine pieces so it stretches to any size (same cut as ArtisanCraft).
+local TL = "Interface\\ClassTrainerFrame\\UI-ClassTrainer-TopLeft"     -- 256 x 256
+local TR = "Interface\\ClassTrainerFrame\\UI-ClassTrainer-TopRight"    -- 128 x 256
+local BL = "Interface\\TradeSkillFrame\\UI-TradeSkill-BotLeft"         -- 256 x 256
+local BR = "Interface\\ClassTrainerFrame\\UI-ClassTrainer-BotRight"    -- 128 x 256
+local PIECES = {
+    { TL, 256, 0, 0, 100, 120, { "TOPLEFT", -10, 13 } },
+    { TL, 256, 100, 0, 250, 120, { "TOPLEFT", 90, 13 }, { "TOPRIGHT", -33, 13 } },
+    { TR, 128, 60, 0, 128, 120, { "TOPRIGHT", 35, 13 } },
+    { TL, 256, 0, 120, 24, 250, { "TOPLEFT", -10, -107 }, { "BOTTOMLEFT", -10, 63 } },
+    { TL, 256, 24, 120, 250, 250, { "TOPLEFT", 14, -107 }, { "BOTTOMRIGHT", -13, 63 } },
+    { TR, 128, 80, 120, 128, 250, { "TOPRIGHT", 35, -107 }, { "BOTTOMRIGHT", 35, 63 } },
+    { BL, 256, 0, 120, 94, 256, { "BOTTOMLEFT", -10, -73 } },
+    { BL, 256, 188, 120, 250, 256, { "BOTTOMLEFT", 84, -73 }, { "BOTTOMRIGHT", -73, -73 } },
+    { BR, 128, 20, 120, 128, 256, { "BOTTOMRIGHT", 35, -73 } },
 }
 
-local function rgb(c)
-    return c[1], c[2], c[3]
-end
-
-local function Flat(frame, bg, edge)
-    frame:SetBackdrop(FLAT)
-    frame:SetBackdropColor(bg[1], bg[2], bg[3], 1)
-    frame:SetBackdropBorderColor(edge[1], edge[2], edge[3], 1)
+local function Skin(f)
+    for _, p in ipairs(PIECES) do
+        local t = f:CreateTexture(nil, "BORDER")
+        t:SetTexture(p[1])
+        t:SetTexCoord(p[3] / p[2], p[5] / p[2], p[4] / 256, p[6] / 256)
+        local a, b = p[7], p[8]
+        t:SetPoint(a[1], f, a[1], a[2], a[3])
+        if b then
+            t:SetPoint(b[1], f, b[1], b[2], b[3])
+        end
+        if not b or a[2] == b[2] then t:SetWidth(p[5] - p[3]) end
+        if not b or a[3] == b[3] then t:SetHeight(p[6] - p[4]) end
+    end
 end
 
 local function ShowTip(self)
@@ -37,34 +56,19 @@ local function ShowTip(self)
     end
 end
 
--- Flat button in the sketch's style: #2a2116 fill, #6b5530 edge that turns gold on hover.
-local function MakeButton(parent, text, width)
-    local b = CreateFrame("Button", nil, parent)
-    b:SetHeight(CHIP_H)
-    Flat(b, C.button, C.border)
-    b.edge = C.border
-    local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    fs:SetPoint("CENTER", 0, 0)
-    fs:SetTextColor(rgb(C.text))
-    fs:SetText(text)
-    b.label = fs
-    b:SetWidth(width or math.floor(fs:GetStringWidth() + 20))
-    b:SetScript("OnEnter", function(self)
-        self:SetBackdropBorderColor(rgb(C.gold))
-        ShowTip(self)
-    end)
-    b:SetScript("OnLeave", function(self)
-        self:SetBackdropBorderColor(rgb(self.edge))
-        GameTooltip:Hide()
-    end)
-    return b
+local function HideTip()
+    GameTooltip:Hide()
 end
 
-local function SetChip(chip, on)
-    chip.edge = on and C.gold or C.line
-    chip:SetBackdropColor(rgb(on and C.chipOn or C.chip))
-    chip:SetBackdropBorderColor(rgb(chip.edge))
-    chip.label:SetTextColor(rgb(on and C.bright or C.chipText))
+-- Red UIPanelButtonTemplate button.
+local function MakeButton(parent, name, text, width)
+    local b = CreateFrame("Button", name, parent, "UIPanelButtonTemplate")
+    b:SetHeight(22)
+    b:SetWidth(width or 80)
+    b:SetText(text)
+    b:SetScript("OnEnter", ShowTip)
+    b:SetScript("OnLeave", HideTip)
+    return b
 end
 
 local Window = {}
@@ -86,19 +90,19 @@ function Window:GetButton(bag, slot)
     b = CreateFrame("Button", parent:GetName() .. "Item" .. slot, parent, template)
     b:SetID(slot)
     b:Hide()
-    -- Flat slot look: 1px edge (quality color) behind the icon, dark fill when the slot is empty.
-    local normal = b:GetNormalTexture()
-    if normal then
-        normal:SetAlpha(0)
-    end
-    b.abEdge = b:CreateTexture(nil, "BACKGROUND")
-    b.abEdge:SetPoint("TOPLEFT", -1, 1)
-    b.abEdge:SetPoint("BOTTOMRIGHT", 1, -1)
-    b.abEdge:SetTexture(WHITE)
-    b.abFill = b:CreateTexture(nil, "BORDER")
-    b.abFill:SetAllPoints(b)
-    b.abFill:SetTexture(WHITE)
-    b.abFill:SetVertexColor(rgb(C.slot))
+    -- Stock slot look: the classic empty bag slot behind the icon, the template's UI-Quickslot2 frame on top,
+    -- and a quality glow.
+    b.abSlot = b:CreateTexture(nil, "BACKGROUND")
+    b.abSlot:SetTexture("Interface\\PaperDoll\\UI-Backpack-EmptySlot")
+    b.abSlot:SetAllPoints(b)
+    b.abGlow = b:CreateTexture(nil, "OVERLAY")
+    b.abGlow:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
+    b.abGlow:SetBlendMode("ADD")
+    b.abGlow:SetAlpha(0.7)
+    b.abGlow:SetWidth(67)
+    b.abGlow:SetHeight(67)
+    b.abGlow:SetPoint("CENTER", b, "CENTER", 0, 0)
+    b.abGlow:Hide()
     list[slot] = b
     return b
 end
@@ -109,23 +113,22 @@ function Window:Precreate(bag, count)
     end
 end
 
-local function EdgeColor(item)
+-- Glow color: quest items yellow, green quality and better in their color; nil for no glow.
+local function GlowColor(item)
     if not item then
-        return rgb(C.button)
+        return nil
     end
     if item.classKey == "quest" then
-        return rgb(C.quest)
+        return 1, 0.82, 0
     end
     local q = item.quality
-    if q == 0 then
-        return rgb(C.junk)
-    elseif q and q >= 2 then
+    if q and q >= 2 then
         local col = ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q]
         if col then
             return col.r, col.g, col.b
         end
     end
-    return rgb(C.text)
+    return nil
 end
 
 local function UpdateButton(b, p)
@@ -141,15 +144,19 @@ local function UpdateButton(b, p)
             ContainerFrame_UpdateCooldown(bag, b)
         end
         b.hasItem = 1
-        b.abFill:Hide()
     else
         if cooldown then
             cooldown:Hide()
         end
         b.hasItem = nil
-        b.abFill:Show()
     end
-    b.abEdge:SetVertexColor(EdgeColor(p.item))
+    local r, g, bl = GlowColor(texture and p.item)
+    if r then
+        b.abGlow:SetVertexColor(r, g, bl)
+        b.abGlow:Show()
+    else
+        b.abGlow:Hide()
+    end
     if GameTooltip:IsOwned(b) and b.UpdateTooltip then
         b:UpdateTooltip()
     end
@@ -159,7 +166,9 @@ end
 
 local function BagSlotTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    if self.locked then
+    if self.bag == 0 then
+        GameTooltip:SetText(BACKPACK_TOOLTIP or "Backpack", 1, 1, 1)
+    elseif self.locked then
         GameTooltip:SetText(BANK_BAG_PURCHASE or "Purchasable bank bag slot", 1, 1, 1)
     elseif not GameTooltip:SetInventoryItem("player", self.invSlot) then
         GameTooltip:SetText(EQUIP_CONTAINER or "Equip Container", 1, 1, 1)
@@ -181,34 +190,29 @@ local function BagSlotLeave(self)
 end
 
 local function BagSlotPut(self)
-    if not self.locked and CursorHasItem() then
+    if self.bag == 0 then
+        if CursorHasItem() then
+            PutItemInBackpack()
+        end
+    elseif not self.locked and CursorHasItem() then
         PutItemInBag(self.invSlot)
     end
 end
 
 local function BagSlotPickup(self)
-    if not self.locked then
+    if self.bag ~= 0 and not self.locked then
         PickupBagFromSlot(self.invSlot)
     end
 end
 
-function Window:MakeBagSlot(bag)
-    local b = CreateFrame("Button", nil, self.footer)
-    b:SetWidth(26)
-    b:SetHeight(26)
-    Flat(b, C.button, C.bagEdge)
+-- Native bag slot look: an ItemButtonTemplate with the bag icon (or the empty bag slot picture) and the slot
+-- count in the corner.
+function Window:MakeBagSlot(bag, index)
+    local name = self:GetName() .. "Bag" .. index
+    local b = CreateFrame("Button", name, self, "ItemButtonTemplate")
     b.win = self
     b.bag = bag
-    b.invSlot = ContainerIDToInventoryID(bag)
-    b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetPoint("TOPLEFT", 2, -2)
-    b.icon:SetPoint("BOTTOMRIGHT", -2, 2)
-    b.count = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
-    b.count:SetPoint("BOTTOMRIGHT", -1, 1)
-    local hl = b:CreateTexture(nil, "HIGHLIGHT")
-    hl:SetTexture("Interface\\Buttons\\ButtonHilight-Square")
-    hl:SetBlendMode("ADD")
-    hl:SetAllPoints(b.icon)
+    b.invSlot = bag ~= 0 and ContainerIDToInventoryID(bag) or nil
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:RegisterForDrag("LeftButton")
     b:SetScript("OnClick", BagSlotPut)
@@ -223,15 +227,26 @@ function Window:UpdateFooter()
     local numBankSlots = self.isBank and GetNumBankSlots() or 0
     for _, b in ipairs(self.bagSlots) do
         b.locked = self.isBank and (b.bag - 4) > numBankSlots
-        local tex = GetInventoryItemTexture("player", b.invSlot)
-        b.icon:SetTexture(tex or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag")
-        if b.locked then
-            b.icon:SetVertexColor(1, 0.1, 0.1)
+        local tex
+        if b.bag == 0 then
+            tex = "Interface\\Buttons\\Button-Backpack-Up"
         else
-            b.icon:SetVertexColor(1, 1, 1)
+            tex = GetInventoryItemTexture("player", b.invSlot) or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag"
+        end
+        SetItemButtonTexture(b, tex)
+        if b.locked then
+            SetItemButtonTextureVertexColor(b, 1, 0.1, 0.1)
+        else
+            SetItemButtonTextureVertexColor(b, 1, 1, 1)
         end
         local size = GetContainerNumSlots(b.bag) or 0
-        b.count:SetText(size > 0 and size or "")
+        local count = _G[b:GetName() .. "Count"]
+        if size > 0 then
+            count:SetText(size)
+            count:Show()
+        else
+            count:Hide()
+        end
         if GameTooltip:IsOwned(b) then
             BagSlotTooltip(b)
         end
@@ -240,45 +255,42 @@ function Window:UpdateFooter()
         local numSlots, full = GetNumBankSlots()
         if full then
             self.buy:Hide()
+            self.cost:Hide()
         else
             local cost = GetBankSlotCost(numSlots)
             self.buy.cost = cost
-            self.buy.label:SetText("Buy slot  " .. ns.FormatMoney(cost))
-            self.buy:SetWidth(math.floor(self.buy.label:GetStringWidth() + 20))
-            if GetMoney() >= cost then
-                self.buy.label:SetTextColor(rgb(C.text))
-            else
-                self.buy.label:SetTextColor(1, 0.3, 0.3)
-            end
+            MoneyFrame_Update(self.cost:GetName(), cost)
+            SetMoneyFrameColor(self.cost:GetName(), GetMoney() >= cost and "white" or "red")
             self.buy:Show()
+            self.cost:Show()
         end
-    else
-        self.money:SetText(ns.FormatMoney(GetMoney()))
     end
 end
 
 -- Layout and refresh ----------------------------------------------------------------------------------
 
--- Flow the search box and filter chips into rows; returns the y offset below the last row.
-function Window:LayoutChips(inner, counts)
-    local x, y = 0, 44
-    local function place(w, frame)
-        if x > 0 and x + w > inner then
-            x = 0
-            y = y + CHIP_H + CHIP_GAP
+-- Filter tabs sit on the inner panel's top edge; the selected one shows its item count (every tab's count is in
+-- its tooltip). Returns the x where the last tab ends.
+function Window:UpdateTabs(counts)
+    local right = TABS_LEFT
+    for _, tab in ipairs(self.tabs) do
+        tab.count = counts[tab.key] or 0
+        if self.filter == tab.key then
+            tab:SetText(tab.text .. " |cff808080" .. tab.count .. "|r")
+        else
+            tab:SetText(tab.text)
         end
-        frame:ClearAllPoints()
-        frame:SetPoint("TOPLEFT", self, "TOPLEFT", PAD + x, -y)
-        x = x + w + CHIP_GAP
+        PanelTemplates_TabResize(tab, 0)
+        local hl = _G[tab:GetName() .. "HighlightTexture"]
+        hl:SetWidth(tab:GetTextWidth() + 31)
+        if self.filter == tab.key then
+            PanelTemplates_SelectTab(tab)
+        else
+            PanelTemplates_DeselectTab(tab)
+        end
+        right = right + tab:GetWidth()
     end
-    place(self.searchFrame:GetWidth(), self.searchFrame)
-    for _, chip in ipairs(self.chips) do
-        chip.label:SetText(chip.text .. " |cff8d8170" .. (counts[chip.key] or 0) .. "|r")
-        chip:SetWidth(math.floor(chip.label:GetStringWidth() + 18))
-        SetChip(chip, self.filter == chip.key)
-        place(chip:GetWidth(), chip)
-    end
-    return y + CHIP_H
+    return right
 end
 
 function Window:Refresh()
@@ -291,13 +303,13 @@ function Window:Refresh()
     local view, counts = ns.BuildView(positions, self.filter, self.search, db.filterMode, self.hoverBag)
 
     local cols = db.columns
-    local inner = math.max(cols * STEP - GAP, MIN_INNER)
-    self:SetWidth(inner + 2 * PAD)
-
-    local gridTop = self:LayoutChips(inner, counts) + 10
-    self.grid:ClearAllPoints()
-    self.grid:SetPoint("TOPLEFT", self, "TOPLEFT", PAD, -gridTop)
-    self.grid:SetWidth(cols * STEP - GAP)
+    local gridW = cols * STEP - GAP
+    local tabsRight = self:UpdateTabs(counts)
+    local width = math.max(gridW + LEFT + RIGHT, tabsRight + 16, self.minWidth)
+    self:SetWidth(width)
+    self.grid:SetWidth(gridW)
+    -- a window wider than the grid (few columns) centres the grid
+    self.grid:SetPoint("TOPLEFT", self, "TOPLEFT", LEFT + math.floor((width - gridW - LEFT - RIGHT) / 2), -GRID_TOP)
 
     for _, list in pairs(self.buttons) do
         for _, b in pairs(list) do
@@ -332,7 +344,7 @@ function Window:Refresh()
     else
         self.empty:Hide()
     end
-    self:SetHeight(gridTop + gridH + 54)
+    self:SetHeight(GRID_TOP + gridH + 10 + FOOTER_H + BOTTOM)
 
     self.slotsText:SetText(string.format("%d / %d slots", counts.all, #positions))
     self:UpdateFooter()
@@ -380,11 +392,11 @@ function Window:StartSort()
         return
     end
     local started = ns.Sort.Start(self.bags, function()
-        self.sortBtn.label:SetText("Sort")
+        self.sortBtn:SetText("Sort")
         ns.MarkDirty(self)
     end)
     if started then
-        self.sortBtn.label:SetText("Sorting...")
+        self.sortBtn:SetText("Sorting...")
     end
 end
 
@@ -411,83 +423,59 @@ function ns.CreateWindow(kind)
     f:EnableMouse(true)
     f:SetMovable(true)
     f:SetClampedToScreen(true)
-    f:SetBackdrop(PANEL)
-    f:SetBackdropColor(C.bg[1], C.bg[2], C.bg[3], 0.97)
-    f:SetBackdropBorderColor(rgb(C.border))
-    f:SetWidth(MIN_INNER + 2 * PAD)
+    f:SetWidth(420)
     f:SetHeight(300)
     table.insert(UISpecialFrames, name) -- Escape closes it
+    Skin(f)
 
-    -- Header: drag handle, title, slot count, buttons.
-    local header = CreateFrame("Frame", nil, f)
-    header:SetPoint("TOPLEFT", 0, 0)
-    header:SetPoint("TOPRIGHT", 0, 0)
-    header:SetHeight(40)
-    header:EnableMouse(true)
-    header:RegisterForDrag("LeftButton")
-    header:SetScript("OnDragStart", function()
+    -- Portrait: the backpack (bags) or the banker (bank), drawn under the frame's portrait ring.
+    f.portrait = f:CreateTexture(name .. "Portrait", "BACKGROUND")
+    f.portrait:SetWidth(60)
+    f.portrait:SetHeight(60)
+    f.portrait:SetPoint("TOPLEFT", -3, 7)
+    if not isBank then
+        SetPortraitToTexture(f.portrait:GetName(), "Interface\\Buttons\\Button-Backpack-Up")
+    end
+
+    -- Title bar: drag handle, title, close button.
+    local drag = CreateFrame("Frame", nil, f)
+    drag:SetPoint("TOPLEFT", 60, 0)
+    drag:SetPoint("TOPRIGHT", -30, 0)
+    drag:SetHeight(22)
+    drag:EnableMouse(true)
+    drag:RegisterForDrag("LeftButton")
+    drag:SetScript("OnDragStart", function()
         f:StartMoving()
     end)
-    header:SetScript("OnDragStop", function()
+    drag:SetScript("OnDragStop", function()
         f:StopMovingOrSizing()
         f:SavePosition()
     end)
-
-    local title = header:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, -14)
-    title:SetTextColor(rgb(C.gold))
+    local title = f:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    title:SetPoint("TOP", 15, -4)
     title:SetText(isBank and "Bank" or "Bags")
-
-    f.slotsText = header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.slotsText:SetPoint("LEFT", title, "RIGHT", 10, 0)
-    f.slotsText:SetTextColor(rgb(C.muted))
-
-    local close = MakeButton(header, "X", CHIP_H)
-    close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD, -10)
-    close.tip = CLOSE or "Close"
+    local close = CreateFrame("Button", name .. "CloseButton", f, "UIPanelCloseButton")
+    close:SetPoint("TOPRIGHT", 6, 5)
     close:SetScript("OnClick", function()
         f:Hide()
     end)
 
-    local anchor = close
-    if not isBank then
-        local bank = MakeButton(header, "Bank")
-        bank:SetPoint("RIGHT", anchor, "LEFT", -6, 0)
-        bank.tip = "Show or hide the bank (at a banker)"
-        bank:SetScript("OnClick", function()
-            if ns.atBank and ns.bankWin then
-                if ns.bankWin:IsShown() then
-                    ns.bankWin:Hide()
-                else
-                    ns.bankWin:Show()
-                end
-            else
-                ns.Print("Visit a banker to open your bank.")
-            end
-        end)
-        f.bankBtn = bank
-        anchor = bank
-    end
-    local sort = MakeButton(header, "Sort", 70)
-    sort:SetPoint("RIGHT", anchor, "LEFT", -6, 0)
-    sort.tip = isBank and "Sort the bank" or "Sort your bags"
-    sort:SetScript("OnClick", function()
-        f:StartSort()
-    end)
-    f.sortBtn = sort
-
-    -- Search box: dims items whose name does not contain the text.
-    local search = CreateFrame("EditBox", name .. "Search", f)
+    -- Header band, first row: search box, Sort, Bank.
+    local search = CreateFrame("EditBox", name .. "Search", f, "InputBoxTemplate")
     search:SetWidth(150)
-    search:SetHeight(CHIP_H)
+    search:SetHeight(20)
+    search:SetPoint("TOPLEFT", 76, -26)
     search:SetAutoFocus(false)
     search:SetMaxLetters(40)
-    search:SetFontObject(GameFontHighlightSmall)
-    search:SetTextInsets(8, 8, 0, 0)
-    Flat(search, C.well, C.line)
-    local hint = search:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    hint:SetPoint("LEFT", 8, 0)
-    hint:SetTextColor(rgb(C.dim))
+    search:SetTextInsets(16, 4, 0, 0)
+    local icon = search:CreateTexture(nil, "OVERLAY")
+    icon:SetTexture("Interface\\Common\\UI-Searchbox-Icon")
+    icon:SetWidth(14)
+    icon:SetHeight(14)
+    icon:SetPoint("LEFT", 0, -1)
+    icon:SetVertexColor(0.6, 0.6, 0.6)
+    local hint = search:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    hint:SetPoint("LEFT", 17, 0)
     hint:SetText(SEARCH or "Search")
     local function UpdateHint(self)
         if self:GetText() == "" and not self.focused then
@@ -504,6 +492,7 @@ function ns.CreateWindow(kind)
     end)
     search:SetScript("OnEditFocusLost", function(self)
         self.focused = nil
+        self:HighlightText(0, 0)
         UpdateHint(self)
     end)
     search:SetScript("OnTextChanged", function(self)
@@ -513,21 +502,69 @@ function ns.CreateWindow(kind)
     end)
     f.searchFrame = search -- f.search holds the text
 
-    -- Filter chips.
-    f.chips = {}
-    for _, flt in ipairs(ns.FILTERS) do
-        local chip = MakeButton(f, flt.label)
-        chip.key = flt.key
-        chip.text = flt.label
-        chip:SetScript("OnClick", function(self)
+    local anchor
+    if not isBank then
+        local bank = MakeButton(f, name .. "BankButton", "Bank", 60)
+        bank:SetPoint("TOPRIGHT", -14, -25)
+        bank.tip = "Show or hide the bank (at a banker)"
+        bank:SetScript("OnClick", function()
+            if ns.atBank and ns.bankWin then
+                if ns.bankWin:IsShown() then
+                    ns.bankWin:Hide()
+                else
+                    ns.bankWin:Show()
+                end
+            else
+                ns.Print("Visit a banker to open your bank.")
+            end
+        end)
+        f.bankBtn = bank
+        anchor = bank
+    end
+    local sort = MakeButton(f, name .. "SortButton", "Sort", 80)
+    if anchor then
+        sort:SetPoint("RIGHT", anchor, "LEFT", -4, 0)
+    else
+        sort:SetPoint("TOPRIGHT", -14, -25)
+    end
+    sort.tip = isBank and "Sort the bank" or "Sort your bags"
+    sort:SetScript("OnClick", function()
+        f:StartSort()
+    end)
+    f.sortBtn = sort
+    -- search box (150) + gap + Sort (80) + Bank (60) must fit next to the portrait
+    f.minWidth = isBank and 360 or 420
+
+    -- Header band, second row: filter tabs on the inner panel's top edge (the friends list tab look).
+    f.tabs = {}
+    local prev
+    for i, flt in ipairs(ns.FILTERS) do
+        local tab = CreateFrame("Button", name .. "Tab" .. i, f, "TabButtonTemplate")
+        tab.key = flt.key
+        tab.text = flt.label
+        if prev then
+            tab:SetPoint("LEFT", prev, "RIGHT", 0, 0)
+        else
+            tab:SetPoint("BOTTOMLEFT", f, "TOPLEFT", TABS_LEFT, -86)
+        end
+        tab:SetScript("OnClick", function(self)
+            PlaySound("igMainMenuOptionCheckBoxOn")
             f.filter = self.key
             ns.MarkDirty(f)
         end)
-        f.chips[#f.chips + 1] = chip
+        tab:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText(self.text .. ": " .. (self.count or 0) .. " items", 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        tab:SetScript("OnLeave", HideTip)
+        f.tabs[i] = tab
+        prev = tab
     end
 
     -- Grid anchor and one parent frame per bag (its ID is what the item button templates read).
     f.grid = CreateFrame("Frame", nil, f)
+    f.grid:SetPoint("TOPLEFT", f, "TOPLEFT", LEFT, -GRID_TOP)
     f.grid:SetWidth(1)
     f.grid:SetHeight(1)
     for _, bag in ipairs(f.bags) do
@@ -542,39 +579,24 @@ function ns.CreateWindow(kind)
     f.empty:SetText("Nothing here")
     f.empty:Hide()
 
-    -- Footer: separator, bag slots, money (bags) or buy-slot button (bank).
-    local footer = CreateFrame("Frame", nil, f)
-    footer:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", PAD, 10)
-    footer:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -PAD, 10)
-    footer:SetHeight(26)
-    f.footer = footer
-    local sep = footer:CreateTexture(nil, "ARTWORK")
-    sep:SetTexture(WHITE)
-    sep:SetVertexColor(rgb(C.line))
-    sep:SetHeight(1)
-    sep:SetPoint("BOTTOMLEFT", footer, "TOPLEFT", 0, 8)
-    sep:SetPoint("BOTTOMRIGHT", footer, "TOPRIGHT", 0, 8)
-    local label = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    label:SetPoint("LEFT", footer, "LEFT", 0, 0)
-    label:SetTextColor(rgb(C.muted))
-    label:SetText("Bags")
-
+    -- Bag slots (inside the inner panel, under the grid): backpack and bags 1-4, or bank bags 5-11.
     f.bagSlots = {}
-    local prev = label
-    local first, last = 1, 4
+    local first, last = 0, 4
     if isBank then
         first, last = 5, 11
     end
     for bag = first, last do
-        local b = f:MakeBagSlot(bag)
-        b:SetPoint("LEFT", prev, "RIGHT", prev == label and 10 or 4, 0)
+        local b = f:MakeBagSlot(bag, #f.bagSlots + 1)
+        b:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", LEFT + #f.bagSlots * STEP, BOTTOM)
         f.bagSlots[#f.bagSlots + 1] = b
-        prev = b
     end
 
+    -- Bottom bar: slot count on the left; money (bags) or slot price and Buy slot (bank) on the right.
+    f.slotsText = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.slotsText:SetPoint("LEFT", f, "BOTTOMLEFT", LEFT, 19)
     if isBank then
-        local buy = MakeButton(footer, "Buy slot")
-        buy:SetPoint("RIGHT", footer, "RIGHT", 0, 0)
+        local buy = MakeButton(f, name .. "BuyButton", BANKSLOTPURCHASE or "Purchase", 90)
+        buy:SetPoint("BOTTOMRIGHT", -10, 8)
         buy.tip = "Buy the next bank bag slot"
         buy:SetScript("OnClick", function(self)
             PlaySound("igMainMenuOption")
@@ -589,14 +611,21 @@ function ns.CreateWindow(kind)
             end
         end)
         f.buy = buy
+        local cost = CreateFrame("Frame", name .. "CostMoneyFrame", f, "SmallMoneyFrameTemplate")
+        cost:SetPoint("RIGHT", buy, "LEFT", 4, 0)
+        MoneyFrame_SetType(cost, "STATIC")
+        f.cost = cost
     else
-        f.money = footer:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        f.money:SetPoint("RIGHT", footer, "RIGHT", 0, 0)
-        f.money:SetTextColor(rgb(C.text))
+        local money = CreateFrame("Frame", name .. "MoneyFrame", f, "SmallMoneyFrameTemplate")
+        money:SetPoint("RIGHT", f, "BOTTOMRIGHT", -4, 19)
+        f.money = money
     end
 
     f:SetScript("OnShow", function(self)
         PlaySound("igBackPackOpen")
+        if self.isBank then
+            SetPortraitTexture(self.portrait, "npc")
+        end
         self:Refresh()
         if ns.UpdateBagButtonChecks then
             ns.UpdateBagButtonChecks()
